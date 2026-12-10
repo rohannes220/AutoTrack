@@ -3,6 +3,7 @@ import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import vehicleRoutes from './routes/vehicleRoutes.js';
 import meRoutes from './routes/meRoutes.js';
+import repairRoutes from './routes/repairRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -15,6 +16,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/vehicles', vehicleRoutes);
   app.use('/api/me', meRoutes);
+  app.use('/api/repairs', repairRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
