@@ -19,7 +19,8 @@ const repairSchema = new mongoose.Schema(
     expectedCompletionDate: { type: Date, required: true },
     notes: { type: String, trim: true, default: '' },
   },
-  { timestamps: true },
+  // Optimistic concurrency stops two simultaneous updates from bypassing the status rules.
+  { timestamps: true, optimisticConcurrency: true },
 );
 
 export const Repair = mongoose.model('Repair', repairSchema);

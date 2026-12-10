@@ -1,10 +1,12 @@
+import mongoose from 'mongoose';
 import { Counter } from '../models/Counter.js';
 import { Mechanic } from '../models/Mechanic.js';
 import { Repair } from '../models/Repair.js';
 import { Vehicle } from '../models/Vehicle.js';
 import { AppError } from '../utils/AppError.js';
-import { validateRepairCreate } from '../utils/validateRepair.js';
-import { REPAIR_STATUSES } from './repairRules.js';
+import { isObjectIdString } from '../utils/validate.js';
+import { validateRepairCreate, validateRepairUpdate } from '../utils/validateRepair.js';
+import { REPAIR_STATUSES, assertRepairChangeAllowed } from './repairRules.js';
 
 // Only these fields of related documents are returned; never emails or password hashes.
 const POPULATE = [
@@ -102,4 +104,38 @@ export async function listRepairs(query = {}) {
 
   const repairs = await Repair.find(filter).sort({ repairNumber: 1 }).populate(POPULATE);
   return repairs.map(toRepairResponse);
+}
+
+// Applies validated changes after checking the status rules against the stored repair.
+export async function updateRepair(repairId, changes) {
+  if (!isObjectIdString(repairId)) {
+    throw new AppError('Invalid repair id', 400);
+  }
+  const fields = validateRepairUpdate(changes);
+
+  const repair = await Repair.findById(repairId);
+  if (!repair) {
+    throw new AppError('Repair not found', 404);
+  }
+
+  assertRepairChangeAllowed({ status: repair.status, mechanic: repair.mechanic }, fields);
+  if (fields.mechanic) {
+    await assertMechanicExists(fields.mechanic);
+  }
+  assertDateOrder(
+    fields.dateReceived ?? repair.dateReceived,
+    fields.expectedCompletionDate ?? repair.expectedCompletionDate,
+  );
+
+  repair.set(fields);
+  try {
+    await repair.save();
+  } catch (err) {
+    // Optimistic concurrency: someone else changed the repair after we read it.
+    if (err instanceof mongoose.Error.VersionError) {
+      throw new AppError('The repair was changed by someone else; reload and try again', 409);
+    }
+    throw err;
+  }
+  return toRepairResponse(await repair.populate(POPULATE));
 }
