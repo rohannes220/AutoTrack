@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { create, list, update } from '../controllers/repairController.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+
+const router = Router();
+
+// Every repair management route is mechanic-only.
+router.use(requireAuth, requireRole('mechanic'));
+
+router.post('/', create);
+router.get('/', list);
+router.patch('/:repairId', update);
+
+export default router;
