@@ -262,3 +262,186 @@ describe('GET /api/repairs', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('PATCH /api/repairs/:repairId', () => {
+  function patchRepair(id, body, user = mechanic) {
+    return request(app).patch(`${REPAIRS_PATH}/${id}`).set(authHeader(user)).send(body);
+  }
+
+  it('assigns a mechanic to an unassigned repair', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, { mechanic: mechanic._id.toString() });
+
+    expect(res.status).toBe(200);
+    expect(res.body.repair).toMatchObject({
+      id: repair._id.toString(),
+      status: 'Pending',
+      mechanic: { id: mechanic._id.toString(), name: 'Alex Rivera' },
+    });
+  });
+
+  it('assigns a mechanic and starts the repair in one request', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, {
+      mechanic: mechanic._id.toString(),
+      status: 'In Progress',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.repair.status).toBe('In Progress');
+  });
+
+  it('moves an assigned repair through In Progress to Completed and persists it', async () => {
+    const repair = await insertRepair(vehicle, { mechanic: mechanic._id });
+
+    await patchRepair(repair._id, { status: 'In Progress' });
+    const res = await patchRepair(repair._id, { status: 'Completed' });
+    const list = await request(app).get(REPAIRS_PATH).set(authHeader(mechanic));
+
+    expect(res.status).toBe(200);
+    expect(list.body.repairs[0].status).toBe('Completed');
+  });
+
+  it('updates category, description, cost, dates, and notes', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, {
+      category: 'Body',
+      description: 'Rear bumper dent',
+      estimatedCost: 300.5,
+      dateReceived: '2026-12-02',
+      expectedCompletionDate: '2026-12-09',
+      notes: '  Parts ordered  ',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.repair).toMatchObject({
+      category: 'Body',
+      description: 'Rear bumper dent',
+      estimatedCost: 300.5,
+      dateReceived: '2026-12-02T00:00:00.000Z',
+      expectedCompletionDate: '2026-12-09T00:00:00.000Z',
+      notes: 'Parts ordered',
+    });
+  });
+
+  it('rejects starting an unassigned repair with 409', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, { status: 'In Progress' });
+
+    expect(res.status).toBe(409);
+  });
+
+  it('rejects unassigning an In Progress repair with 409', async () => {
+    const repair = await insertRepair(vehicle, { mechanic: mechanic._id, status: 'In Progress' });
+
+    const res = await patchRepair(repair._id, { mechanic: null });
+
+    expect(res.status).toBe(409);
+  });
+
+  it.each([
+    ['status', { status: 'In Progress' }],
+    ['notes', { notes: 'One more thing' }],
+  ])(
+    'rejects changing %s on a Completed repair with 409 and leaves it unchanged',
+    async (_f, body) => {
+      const repair = await insertRepair(vehicle, { mechanic: mechanic._id, status: 'Completed' });
+
+      const res = await patchRepair(repair._id, body);
+      const stored = await mongoose.connection.collection('repairs').findOne({ _id: repair._id });
+
+      expect(res.status).toBe(409);
+      expect(stored.status).toBe('Completed');
+      expect(stored.notes).toBe('');
+    },
+  );
+
+  it('rejects a status outside the three with 400', async () => {
+    const repair = await insertRepair(vehicle, { mechanic: mechanic._id });
+
+    const res = await patchRepair(repair._id, { status: 'Done' });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects an expected completion date before the stored received date with 400', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, { expectedCompletionDate: '2026-11-15' });
+
+    expect(res.status).toBe(400);
+  });
+
+  it.each([
+    ['vehicle', { vehicle: UNKNOWN_ID }],
+    ['customer', { customer: UNKNOWN_ID }],
+    ['repairNumber', { repairNumber: 'WO-0042' }],
+  ])('rejects changing %s with 400', async (field, body) => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(field);
+  });
+
+  it('rejects an empty update with 400', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, {});
+
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects an unknown mechanic with 400', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, { mechanic: UNKNOWN_ID });
+
+    expect(res.status).toBe(400);
+  });
+
+  it.each([
+    ['an operator as the status', { status: { $ne: 'Pending' } }],
+    ['an operator as the mechanic', { mechanic: { $ne: null } }],
+    ['a $set key', { $set: { status: 'Completed' } }],
+  ])('rejects %s with 400', async (_name, body) => {
+    const repair = await insertRepair(vehicle, { mechanic: mechanic._id });
+
+    const res = await patchRepair(repair._id, body);
+
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 404 for an unknown repair id', async () => {
+    const res = await patchRepair(UNKNOWN_ID, { notes: 'x' });
+
+    expect(res.status).toBe(404);
+  });
+
+  it('returns 400 for a malformed repair id', async () => {
+    const res = await patchRepair('not-an-id', { notes: 'x' });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a request without a token with 401', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await request(app).patch(`${REPAIRS_PATH}/${repair._id}`).send({ notes: 'x' });
+
+    expect(res.status).toBe(401);
+  });
+
+  it('rejects a customer token with 403, even for their own repair', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await patchRepair(repair._id, { notes: 'x' }, customer);
+
+    expect(res.status).toBe(403);
+  });
+});
