@@ -261,3 +261,26 @@ describe('RepairsTab: row actions', () => {
     expect(screen.getByRole('combobox', { name: 'Status for WO-0003' })).toHaveValue('Pending');
   });
 });
+
+describe('RepairsTab: new repair', () => {
+  it('opens the New repair form, adds the created repair, and closes the form', async () => {
+    await renderLoaded();
+    api.listVehicles.mockResolvedValue([]);
+    api.listMechanics.mockResolvedValue([]);
+    const toggle = screen.getByRole('button', { name: '+ New repair' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(toggle);
+
+    const form = await screen.findByRole('form', { name: 'New repair' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    api.createRepair.mockResolvedValue(repair(6));
+    fireEvent.change(within(form).getByLabelText('Description'), { target: { value: 'x' } });
+    fireEvent.submit(form);
+
+    expect(await screen.findByRole('row', { name: /WO-0006/ })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'New repair' })).not.toBeInTheDocument();
+    expect(countIn('Unassigned')).toBe('3');
+  });
+});
