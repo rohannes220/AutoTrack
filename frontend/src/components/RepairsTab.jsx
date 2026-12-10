@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, getCurrentMechanicId } from '../services/apiClient.js';
 import { REPAIR_STATUSES, formatDate, vehicleLabel } from '../utils/format.js';
+import RepairForm from './RepairForm.jsx';
 
 const FILTERS = ['All', ...REPAIR_STATUSES];
 
@@ -23,6 +24,7 @@ export default function RepairsTab() {
   const [actionError, setActionError] = useState('');
   const [filter, setFilter] = useState('All');
   const [busyId, setBusyId] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
   const mechanicId = getCurrentMechanicId();
 
   useEffect(() => {
@@ -59,6 +61,11 @@ export default function RepairsTab() {
     updateRepair(repair, { status });
   }
 
+  function handleCreated(repair) {
+    setRepairs((list) => [...list, repair]);
+    setFormOpen(false);
+  }
+
   if (loadError) {
     return <p role="alert">{loadError}</p>;
   }
@@ -91,6 +98,11 @@ export default function RepairsTab() {
           </button>
         ))}
       </div>
+
+      <button type="button" aria-expanded={formOpen} onClick={() => setFormOpen((open) => !open)}>
+        + New repair
+      </button>
+      {formOpen && <RepairForm onCreated={handleCreated} onCancel={() => setFormOpen(false)} />}
 
       {actionError && <p role="alert">{actionError}</p>}
 
