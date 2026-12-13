@@ -104,3 +104,76 @@ describe('adding a mechanic', () => {
     expect(screen.getByRole('button', { name: 'Add mechanic' })).toBeInTheDocument();
   });
 });
+
+describe('editing a mechanic', () => {
+  async function openEdit(name) {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: `Edit ${name}` }));
+    return screen.findByRole('form', { name: `Edit ${name}` });
+  }
+
+  it("opens a form with the mechanic's details and sends only what changed", async () => {
+    api.updateMechanic.mockResolvedValue({
+      id: 'm2',
+      name: 'Casey Brooks',
+      position: 'Technician',
+      email: 'casey.brooks@autotrack.test',
+    });
+    const form = await openEdit('Casey Brooks');
+
+    expect(within(form).getByLabelText('Name')).toHaveValue('Casey Brooks');
+    expect(within(form).getByLabelText('Position')).toHaveValue('Apprentice');
+    expect(within(form).getByLabelText('New email (optional)')).toHaveValue('');
+    fireEvent.change(within(form).getByLabelText('Position'), {
+      target: { value: 'Technician' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(api.updateMechanic).toHaveBeenCalledWith('m2', { position: 'Technician' }),
+    );
+    const card = await screen.findByRole('article', { name: 'Casey Brooks' });
+    expect(within(card).getByText('Technician')).toBeInTheDocument();
+    expect(within(card).getByText('0 active repairs')).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Edit Casey Brooks' })).not.toBeInTheDocument();
+  });
+
+  it('sends a new email only when one is typed', async () => {
+    api.updateMechanic.mockResolvedValue({ ...CASEY, email: 'casey.new@autotrack.test' });
+    const form = await openEdit('Casey Brooks');
+
+    fireEvent.change(within(form).getByLabelText('New email (optional)'), {
+      target: { value: 'casey.new@autotrack.test' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(api.updateMechanic).toHaveBeenCalledWith('m2', {
+        email: 'casey.new@autotrack.test',
+      }),
+    );
+  });
+
+  it("shows the server's message and keeps the form open when saving fails", async () => {
+    api.updateMechanic.mockRejectedValue(new Error('A mechanic with this email already exists'));
+    const form = await openEdit('Casey Brooks');
+
+    fireEvent.change(within(form).getByLabelText('New email (optional)'), {
+      target: { value: 'alex.rivera@autotrack.test' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('already exists');
+  });
+
+  it('closes without saving when nothing changed', async () => {
+    const form = await openEdit('Alex Rivera');
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: 'Edit Alex Rivera' })).not.toBeInTheDocument(),
+    );
+    expect(api.updateMechanic).not.toHaveBeenCalled();
+  });
+});
