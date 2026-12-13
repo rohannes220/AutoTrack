@@ -5,6 +5,8 @@ import DashboardPage from './DashboardPage.jsx';
 
 vi.mock('../services/apiClient.js', () => ({
   getCurrentMechanicId: () => 'm1',
+  setAuthToken: vi.fn(),
+  setUnauthorizedHandler: vi.fn(),
   api: {
     listRepairs: vi.fn().mockResolvedValue([]),
     listVehicles: vi.fn().mockResolvedValue([]),
@@ -67,7 +69,12 @@ describe('DashboardPage', () => {
 });
 
 describe('App', () => {
-  it('renders the dashboard under the AutoTrack heading', () => {
+  // The dashboard now sits behind login, so start from a saved mechanic session.
+  it('renders the dashboard under the AutoTrack heading for a signed-in mechanic', () => {
+    sessionStorage.setItem(
+      'autotrack.session',
+      JSON.stringify({ token: 't', role: 'mechanic', id: 'm1', name: 'Alex Rivera' }),
+    );
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'AutoTrack' })).toBeInTheDocument();
