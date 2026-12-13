@@ -445,3 +445,23 @@ describe('PATCH /api/repairs/:repairId', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('DELETE /api/repairs/:repairId', () => {
+  function deleteRepair(repairId, user = mechanic) {
+    return request(app).delete(`${REPAIRS_PATH}/${repairId}`).set(authHeader(user));
+  }
+
+  function findStored(repair) {
+    return mongoose.connection.collection('repairs').findOne({ _id: repair._id });
+  }
+
+  it.each([['Pending'], ['In Progress']])('deletes a %s repair and returns 204', async (status) => {
+    const repair = await insertRepair(vehicle, { status, mechanic: mechanic._id });
+
+    const res = await deleteRepair(repair._id);
+
+    expect(res.status).toBe(204);
+    expect(res.body).toEqual({});
+    expect(await findStored(repair)).toBeNull();
+  });
+});
