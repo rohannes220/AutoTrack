@@ -26,4 +26,14 @@ Let any logged-in mechanic add, edit, and delete mechanic accounts, resolving th
 
 - **Found mid-cycle:** the first self-delete check compared the URL id with the token's `sub` as strings. An uppercase id still matched the same ObjectId, so a mechanic could delete themselves. A failing test was written first, then the fix compares the stored `_id` after lookup.
 - One `git commit` failed with "index.lock write error: Operation timed out" (the main `.git` is under `~/Desktop`, which may be iCloud-synced). No lock was left behind, and the retry succeeded.
-- Follow-ups: a deleted mechanic's JWT stays valid until it expires; the duplicated field validation in `customerService` and `mechanicService` could be shared; CLAUDE.md still says the §12 admin-role question is unresolved.
+- Follow-ups: the duplicated field validation in `customerService` and `mechanicService` could be shared.
+
+## Follow-up prompt: CLAUDE.md and deleted-account tokens
+
+Prompt: "Update CLAUDE.md: the §12 admin-role question is resolved ... Security: requireAuth should reject a token whose mechanic or customer account no longer exists (401). Red commit with a failing test (delete a mechanic, then use their token), then green."
+
+- `docs(claude)`: CLAUDE.md now records that there is no admin role.
+- **Deleted-account tokens:** the new `requireAccount` middleware (`middleware/auth.js`) looks up the token's `sub` in the collection for its role and returns 401 if the account is missing. It runs after `requireAuth` on all five protected routers. Red: `tests/integration/deletedAccountToken.test.js` (a deleted mechanic on one route per mechanic router, a deleted customer on `/api/me/*`, an unknown id, a customer id claiming the mechanic role, a non-ObjectId subject, an unknown role), 10 failing. Green: backend 346 tests, frontend 140, E2E 3, lint clean.
+- **Deviation:** the check is a separate middleware instead of living inside `requireAuth`. Patrick's unit test `tests/unit/requireAuth.test.js` expects `requireAuth` to accept a valid token for an id with no account and no database; changing that test to fit the code is against CLAUDE.md. The API behavior is what was asked for.
+- A token with an unknown role (for example `admin`) now gets 401 instead of 403.
+- The git index write timeout happened once more; the retry succeeded.
