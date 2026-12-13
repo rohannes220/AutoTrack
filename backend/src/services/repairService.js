@@ -140,6 +140,11 @@ export async function updateRepair(repairId, changes) {
   return toRepairResponse(await repair.populate(POPULATE));
 }
 
+// Deletes a repair (PRD US-05).
+export async function deleteRepair(repairId) {
+  await Repair.findByIdAndDelete(repairId);
+}
+
 // What a customer sees of their own repair: no internal notes and no customer block.
 function toCustomerRepairResponse(repair) {
   // eslint-disable-next-line no-unused-vars

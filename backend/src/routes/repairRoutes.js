@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { create, list, update } from '../controllers/repairController.js';
+import { create, list, remove, update } from '../controllers/repairController.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -10,5 +10,6 @@ router.use(requireAuth, requireRole('mechanic'));
 router.post('/', create);
 router.get('/', list);
 router.patch('/:repairId', update);
+router.delete('/:repairId', remove);
 
 export default router;
