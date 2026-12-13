@@ -36,3 +36,39 @@ Each claim was checked against the working tree at HEAD:
 - **Findings confirmed:** `npm audit --omit=dev` reports 2 critical (`mongodb` via `mongoose`; fix is the breaking upgrade to mongoose 9.13.4). The issue predates this branch. The missing maximum on `temporaryPassword` is real.
 - **Line numbers off:** `mechanicService.js` has 152 lines; the cited numbers 181-309 look like diff offsets. The real lines are: password check :55, `BCRYPT_ROUNDS` :11, `validateMechanicFields` :68, `toMechanicResponse` :87, `withDuplicateEmailCheck` :96, `findMechanicOr404` :122, self-delete check :145, `Repair.exists` :148. The router chain is at `mechanicRoutes.js:7`.
 - **Test gaps the reviewer could not confirm already exist:** DELETE 404 for unknown and malformed ids (`mechanicsManage.test.js:215-224`). A customer id claiming the mechanic role, plus deleted-token tests on the customers, vehicles, repairs and `/api/me` routers (`deletedAccountToken.test.js`).
+
+## Re-review with the security-reviewer agent
+
+Run after commit `812206d` (72-byte `temporaryPassword` maximum), using the `security-reviewer` agent itself (model sonnet). Base: `origin/integration`.
+
+### Reviewer output (verbatim)
+
+Security review: PASS WITH NOTES
+
+| Severity | OWASP | File:line | Problem | Fix |
+| --- | --- | --- | --- | --- |
+| Low (npm audit rates it critical; not introduced by this branch) | A06 | node_modules/mongoose/node_modules/mongodb (via `mongoose`) | `npm audit --omit=dev` reports 2 critical advisories in the `mongodb` driver pulled in by `mongoose` (5.7.6 - 9.11.4). They are GHSA-qmhq-mh7j-xr7c (SRV validation can redirect DB traffic), GHSA-77w5-j825-v4qm (timeout can expose other users' DB replies) and GHSA-c5cf-gf4q-92vj (OIDC ALLOWED_HOSTS bypass). The branch adds no dependencies. I rated it Low for this change because the driver is already in use, I found no exploit path in the diff, and the fix is a breaking upgrade. | Plan an upgrade to `mongoose@9.13.4` (breaking change) in a separate change. Keep `MONGODB_URI` trusted and env-only. |
+
+Checked
+
+1. Broken access control: `backend/src/routes/mechanicRoutes.js:8` (`requireAuth, requireAccount, requireRole('mechanic')`) guards the new POST, PATCH and DELETE routes. The same chain is on the customer, vehicle and repair routes, and `meRoutes.js` uses `requireAccount` with `requireRole('customer')`. `requireAccount` (`backend/src/middleware/auth.js:38`) checks the token's role against the matching collection, so a deleted account or a role-mismatched id gets 401. The `/api/me/*` handlers were not changed. Self-delete is blocked by comparing the stored id (`mechanicService.js:~137`), and uppercase ids are covered by a test. Result: OK.
+2. Injection: ids go through `isObjectIdString` before any query (`mechanicService.js` `findMechanicOr404`; `auth.js:41`). Bodies are checked against an allowlist, so `$` keys are rejected as unknown fields. No raw body or query object reaches Mongo. `Mechanic.create` and `set` receive only validated fields. Result: OK.
+3. Authentication: bcrypt hashing is used in `mechanicService.js` `createMechanic` and in `customerService.js:80,149`. `passwordHash` has `select: false` (`Mechanic.js:8`, `Customer.js:10`). `toMechanicResponse` returns only id, name, position and email. The test at `mechanicsManage.test.js:271` asserts no hash in create or edit responses. Tokens expire (`jwt.js:8` `expiresIn`), and the secret is read in `config/env.js:13` and fails fast if missing. The new `checkTemporaryPassword` (`validate.js:24-35`) requires 8 characters or more and at most 72 UTF-8 bytes, measured with `Buffer.byteLength`. bcrypt would otherwise silently truncate longer passwords. It is used for both mechanic create and customer create and reset. `temporaryPasswordLength.test.js` covers the exact 72-byte boundary on create (lines 44 and 65). Mechanic PATCH cannot change the password or role. Result: OK.
+4. Sensitive data: responses are mapped to public fields only, and there are no secrets in the diff. The only `VITE_` variable is the existing `VITE_MECHANIC_TOKEN` fallback (`frontend/src/services/apiClient.js:18`). The branch did not add it, and the code comment says it is for local use. Result: OK, see Notes.
+5. Misconfiguration: errors go through `errorHandler` (`middleware/errorHandler.js:22`), and 5xx responses return the generic "Internal server error". The duplicate-key (11000) error is mapped to a 409. Result: OK.
+6. Components: `npm audit --omit=dev` ran and found 2 critical advisories, both on `mongodb` through `mongoose`. See the table. There are no other high or critical advisories.
+7. Input validation: POST and PATCH on mechanics validate type, required fields and unknown keys through `validateMechanicFields`. PATCH needs at least one field. DELETE takes only a validated id. Customer create and PATCH use the same allowlist approach, now with the shared password check. Result: OK.
+8. Tests: `mechanicsManage.test.js` covers 401 without a token (line 264) and 403 for a customer (line 252) on POST, PATCH and DELETE. It covers 404 for unknown and malformed ids on PATCH (line 164) and DELETE (line 218). It also covers 409 on duplicate email and on a mechanic assigned to repairs, and the self-delete 400. `deletedAccountToken.test.js` covers tokens for deleted accounts. Result: OK.
+
+Notes
+
+- The `VITE_MECHANIC_TOKEN` fallback in `apiClient.js:18` is an existing design. Anything set in a `VITE_` variable ships to the browser, so it must never be set in a production build.
+- Login rate limiting is not part of this checklist and I did not review it. It would still be a sensible hardening step, since mechanics can now create other mechanic accounts.
+- PRD §12 still lists the admin-role question as open. Any mechanic can create or delete any other mechanic here. Please confirm that this matches the intended scope.
+
+### Verification by the main session
+
+- **Confirmed:** `checkTemporaryPassword` is at `validate.js:24-35`; `requireAccount` is at `auth.js:38` with the id check at `:41`; customer hashing is at `customerService.js:80,149`; `Customer.js:10`, `jwt.js:8`, `apiClient.js:18`; the test lines 44, 65, 164, 218, 252, 264 and 271.
+- **Line numbers off by one or two:** the router chain is at `mechanicRoutes.js:7`; the self-delete check is at `mechanicService.js:135`; the secret is read at `env.js:9` and fails fast at `:14-15`; the error response is at `errorHandler.js:23`.
+- **Incorrect note:** PRD §12 no longer lists the admin-role question. Commit `ce0497a` resolved it ("No admin role. Any logged-in mechanic can manage mechanic accounts."), and `ed16266` updated CLAUDE.md to match.
+- **Severity differs from the first review:** this run rated the `mongodb` advisories Low "for this change" (pre-existing; no new dependency), while npm and the first review rate them Critical. The agent's own rules say any Medium or higher means CHANGES REQUESTED, so by those rules the verdict would still be CHANGES REQUESTED until the `mongoose` upgrade lands or the risk is formally accepted. No finding was raised against code this branch changed.
