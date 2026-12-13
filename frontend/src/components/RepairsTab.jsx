@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { api, getCurrentMechanicId } from '../services/apiClient.js';
 import { REPAIR_STATUSES, formatDate, vehicleLabel } from '../utils/format.js';
 import RepairForm from './RepairForm.jsx';
@@ -16,6 +16,25 @@ function countCards(repairs) {
   ];
 }
 
+// Asks before deleting a work order: only Confirm calls the API, and Cancel changes nothing.
+function DeleteConfirmation({ repair, busy, onConfirm, onCancel }) {
+  const questionId = useId();
+  return (
+    <div role="alertdialog" aria-labelledby={questionId} className="confirm-delete">
+      <p>
+        <span id={questionId}>Delete work order {repair.repairNumber}?</span> This can&apos;t be
+        undone.
+      </p>
+      <button type="button" disabled={busy} onClick={onConfirm}>
+        Confirm
+      </button>
+      <button type="button" disabled={busy} onClick={onCancel}>
+        Cancel
+      </button>
+    </div>
+  );
+}
+
 // Repairs tab: count cards, a status filter, and a table where mechanics assign repairs to
 // themselves and move them through Pending → In Progress → Completed (final).
 export default function RepairsTab() {
@@ -25,6 +44,7 @@ export default function RepairsTab() {
   const [filter, setFilter] = useState('All');
   const [busyId, setBusyId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [confirmingId, setConfirmingId] = useState(null);
   const mechanicId = getCurrentMechanicId();
 
   useEffect(() => {
@@ -59,6 +79,20 @@ export default function RepairsTab() {
       return;
     }
     updateRepair(repair, { status });
+  }
+
+  async function confirmDelete(repair) {
+    setActionError('');
+    setBusyId(repair.id);
+    try {
+      await api.deleteRepair(repair.id);
+      setRepairs((list) => list.filter((item) => item.id !== repair.id));
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setConfirmingId(null);
+      setBusyId(null);
+    }
   }
 
   function handleCreated(repair) {
@@ -164,6 +198,27 @@ export default function RepairsTab() {
                       >
                         Assign to me
                       </button>
+                    )}
+                    {!locked && (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${repair.repairNumber}`}
+                        disabled={busy || confirmingId === repair.id}
+                        onClick={() => {
+                          setActionError('');
+                          setConfirmingId(repair.id);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    )}
+                    {confirmingId === repair.id && (
+                      <DeleteConfirmation
+                        repair={repair}
+                        busy={busy}
+                        onConfirm={() => confirmDelete(repair)}
+                        onCancel={() => setConfirmingId(null)}
+                      />
                     )}
                   </td>
                 </tr>
