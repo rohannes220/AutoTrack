@@ -464,4 +464,14 @@ describe('DELETE /api/repairs/:repairId', () => {
     expect(res.body).toEqual({});
     expect(await findStored(repair)).toBeNull();
   });
+
+  it('refuses to delete a Completed repair with 409 and keeps it', async () => {
+    const repair = await insertRepair(vehicle, { status: 'Completed', mechanic: mechanic._id });
+
+    const res = await deleteRepair(repair._id);
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ error: { message: 'A completed repair cannot be deleted' } });
+    expect(await findStored(repair)).not.toBeNull();
+  });
 });
