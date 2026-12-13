@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { api } from '../services/apiClient.js';
 import { formatDate, vehicleLabel } from '../utils/format.js';
+import MechanicForm from './MechanicForm.jsx';
 import StatusBadge from './StatusBadge.jsx';
 
 function activeLabel(count) {
@@ -80,11 +81,12 @@ function MechanicCard({ mechanic, headingId }) {
 }
 
 // Mechanics tab: a card per mechanic with their position, active (Pending or In Progress)
-// repair count, and the repairs assigned to them.
+// repair count, and the repairs assigned to them, plus an Add mechanic form (PRD US-07).
 export default function MechanicsTab() {
   const id = useId();
   const [mechanics, setMechanics] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,23 +99,37 @@ export default function MechanicsTab() {
     };
   }, []);
 
+  function handleCreated(mechanic) {
+    const { id: mechanicId, name, position } = mechanic;
+    setMechanics((list) => [...list, { id: mechanicId, name, position, activeRepairs: 0 }]);
+    setFormOpen(false);
+  }
+
   if (loadError) {
     return <p role="alert">{loadError}</p>;
   }
   if (mechanics === null) {
     return <p>Loading mechanics…</p>;
   }
-  if (mechanics.length === 0) {
-    return <p>No mechanics yet.</p>;
-  }
 
   return (
-    <ul aria-label="Mechanics" className="mechanic-cards">
-      {mechanics.map((mechanic) => (
-        <li key={mechanic.id}>
-          <MechanicCard mechanic={mechanic} headingId={`${id}-${mechanic.id}`} />
-        </li>
-      ))}
-    </ul>
+    <div className="mechanics-tab">
+      <button type="button" aria-expanded={formOpen} onClick={() => setFormOpen((open) => !open)}>
+        Add mechanic
+      </button>
+      {formOpen && <MechanicForm onCreated={handleCreated} onCancel={() => setFormOpen(false)} />}
+
+      {mechanics.length === 0 ? (
+        <p>No mechanics yet.</p>
+      ) : (
+        <ul aria-label="Mechanics" className="mechanic-cards">
+          {mechanics.map((mechanic) => (
+            <li key={mechanic.id}>
+              <MechanicCard mechanic={mechanic} headingId={`${id}-${mechanic.id}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
