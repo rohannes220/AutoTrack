@@ -29,7 +29,7 @@ Never invent features: build only what a user story in docs/PRD.md asks for; if 
 
 ## Commands
 
-The repo is an npm workspaces monorepo: a root `package.json` with `"workspaces": ["backend", "frontend"]`. Root scripts delegate to the workspaces; Playwright runs from the root. All commands below are **planned** and unverified until `package.json` exists.
+The repo is an npm workspaces monorepo: a root `package.json` with `"workspaces": ["backend", "frontend"]`. Root scripts delegate to the workspaces; Playwright runs from the root.
 
 | Task | Command |
 | --- | --- |
@@ -45,19 +45,35 @@ The repo is an npm workspaces monorepo: a root `package.json` with `"workspaces"
 | Single frontend test file | `npm test -w frontend -- src/<path>.test.jsx` |
 | E2E tests | `npm run test:e2e` |
 | Single E2E spec | `npx playwright test e2e/<name>.spec.js` |
-| Seed | `npm run seed` |
+| Seed (replaces all data in `MONGODB_URI`) | `npm run seed` |
 
 `.claude/settings.json` denies reading `.env*` files and running `curl`/`wget`, so don't try them. Use `.env.example` for configuration keys.
 
+## Skills and hooks
+
+Project skills live in `.claude/skills/` and run as slash commands:
+
+| Skill | Use it to |
+| --- | --- |
+| `/add-feature <story>` | Build a PRD user story with Explore -> Plan (stop for approval) -> one red-green-refactor cycle per acceptance criterion -> verify. |
+| `/seed-db [change]` | Reset the local database to the demo data and report the demo logins, or change the seed data test-first. |
+
+Hooks in `.claude/settings.json` (scripts in `.claude/hooks/`):
+
+- **PreToolUse** `block-env-edits.mjs`: blocks edits to any `.env*` file except `.env.example`.
+- **PostToolUse** `format-and-lint.mjs`: runs Prettier and `eslint --fix` on each edited file and reports remaining ESLint errors.
+- `run-tests-on-stop.mjs` (Stop hook, written but not enabled): runs `npm test` before Claude finishes and keeps it working while tests fail.
+
 ## Architecture
 
-Layout (scaffolded; folders are empty until implemented):
+Layout:
 
 - `backend/src/`: request flow is `routes/` -> `controllers/` -> `services/` -> `models/` (Mongoose).
   - `middleware/`: JWT authentication, role guards, customer-ownership guards, and the centralized error handler.
   - `config/`: environment and database connection. `utils/`: shared helpers.
+  - `seed/`: `seedData.js` (deterministic demo data and `DEMO_LOGINS`) and `seed.js` (`npm run seed`).
 - `backend/tests/`: `unit/` (Jest, mainly services), `integration/` (Supertest against the Express app), `helpers/` (test DB setup and fixtures).
-- `frontend/src/`: `pages/` (one per PRD screen), `components/`, `context/` (auth state: token and role), `services/` (`apiClient` attaches the JWT).
+- `frontend/src/`: `pages/` (one per PRD screen), `components/`, `context/` (auth state: token and role, kept in `sessionStorage`), `services/` (`apiClient` attaches the JWT).
 - `e2e/`: Playwright end-to-end tests.
 - `docs/`: `PRD.md`, `plans/` (implementation plans), `sessions/` (session logs).
 
