@@ -70,6 +70,7 @@ const VEHICLES = [
 
 // [vehicle index, category, description, estimated cost, status, mechanic index or null,
 //  received this many days ago, expected to take this many days]
+/** @type {Array<[number, string, string, number, string, number | null, number, number]>} */
 const REPAIRS = [
   [0, 'Oil', 'Oil and filter change', 89.99, 'Completed', 0, 20, 1],
   [0, 'Electronics', 'Diagnose flickering dashboard lights', 240, 'In Progress', 2, 3, 4],
@@ -109,6 +110,7 @@ function emailFor(name, domain) {
 
 // Builds the full demo data set. Dates are relative to `now`, so the demo always shows
 // recent work with some expected completions still ahead.
+/** @param {{ now?: Date }} [options] */
 export function buildSeedData({ now = new Date() } = {}) {
   const today = startOfDay(now);
   const newId = () => new mongoose.Types.ObjectId();

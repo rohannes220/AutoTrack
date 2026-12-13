@@ -24,10 +24,13 @@ async function hashAccounts(accounts) {
 
 // Deletes all AutoTrack data on the current connection and inserts the demo data set.
 // The repair-number counter is set past the seeded repairs, so new ones continue the sequence.
+/** @param {{ now?: Date }} [options] */
 export async function seedDatabase({ now } = {}) {
   const data = buildSeedData({ now });
 
-  await Promise.all([Repair, Vehicle, Customer, Mechanic, Counter].map((M) => M.deleteMany({})));
+  /** @type {mongoose.Model<any>[]} */
+  const models = [Repair, Vehicle, Customer, Mechanic, Counter];
+  await Promise.all(models.map((M) => M.deleteMany({})));
   await mongoose.syncIndexes();
 
   await Mechanic.insertMany(await hashAccounts(data.mechanics));
