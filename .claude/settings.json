@@ -49,6 +49,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/run-tests-on-stop.mjs",
+            "timeout": 600
+          }
+        ]
+      }
     ]
   }
 }
