@@ -113,6 +113,9 @@ export const api = {
     (await apiRequest('/api/mechanics', { method: 'POST', body: fields })).mechanic,
   updateMechanic: async (id, changes) =>
     (await apiRequest(`/api/mechanics/${encode(id)}`, { method: 'PATCH', body: changes })).mechanic,
+  deleteMechanic: async (id) => {
+    await apiRequest(`/api/mechanics/${encode(id)}`, { method: 'DELETE' });
+  },
   // Resolves with { mechanic, repairs }.
   listMechanicRepairs: async (id) => apiRequest(`/api/mechanics/${encode(id)}/repairs`),
 };

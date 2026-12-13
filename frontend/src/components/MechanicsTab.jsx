@@ -43,9 +43,43 @@ function AssignedRepairs({ mechanic, state }) {
   );
 }
 
-function MechanicCard({ mechanic, headingId, onEdit }) {
+// Asks before deleting: only Confirm calls the API, and Cancel changes nothing.
+function DeleteConfirmation({ mechanic, busy, onConfirm, onCancel }) {
+  const questionId = useId();
+  return (
+    <div role="alertdialog" aria-labelledby={questionId} className="confirm-delete">
+      <p>
+        <span id={questionId}>Delete mechanic {mechanic.name}?</span> This can&apos;t be undone.
+      </p>
+      <button type="button" disabled={busy} onClick={onConfirm}>
+        Confirm
+      </button>
+      <button type="button" disabled={busy} onClick={onCancel}>
+        Cancel
+      </button>
+    </div>
+  );
+}
+
+function MechanicCard({ mechanic, headingId, onEdit, onDeleted }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState({ repairs: null, error: '' });
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  async function confirmDelete() {
+    setDeleteError('');
+    setDeleting(true);
+    try {
+      await api.deleteMechanic(mechanic.id);
+      onDeleted(mechanic.id);
+    } catch (err) {
+      setDeleteError(err.message);
+      setConfirming(false);
+      setDeleting(false);
+    }
+  }
 
   // Loads fresh each time the list is opened, so status changes made elsewhere show up.
   async function toggle() {
@@ -79,6 +113,26 @@ function MechanicCard({ mechanic, headingId, onEdit }) {
       <button type="button" aria-label={`Edit ${mechanic.name}`} onClick={() => onEdit(mechanic)}>
         Edit
       </button>
+      <button
+        type="button"
+        aria-label={`Delete ${mechanic.name}`}
+        disabled={confirming}
+        onClick={() => {
+          setDeleteError('');
+          setConfirming(true);
+        }}
+      >
+        Delete
+      </button>
+      {confirming && (
+        <DeleteConfirmation
+          mechanic={mechanic}
+          busy={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+      {deleteError && <p role="alert">{deleteError}</p>}
       {open && <AssignedRepairs mechanic={mechanic} state={state} />}
     </article>
   );
@@ -118,6 +172,11 @@ export default function MechanicsTab() {
     setEditing(null);
   }
 
+  function handleDeleted(mechanicId) {
+    setMechanics((list) => list.filter((item) => item.id !== mechanicId));
+    setEditing((current) => (current?.id === mechanicId ? null : current));
+  }
+
   if (loadError) {
     return <p role="alert">{loadError}</p>;
   }
@@ -150,6 +209,7 @@ export default function MechanicsTab() {
                 mechanic={mechanic}
                 headingId={`${id}-${mechanic.id}`}
                 onEdit={setEditing}
+                onDeleted={handleDeleted}
               />
             </li>
           ))}
