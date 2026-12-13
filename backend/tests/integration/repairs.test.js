@@ -497,4 +497,18 @@ describe('DELETE /api/repairs/:repairId', () => {
       expect(await findStored(repair)).not.toBeNull();
     }
   });
+
+  it('returns 404 for an unknown repair id', async () => {
+    const res = await deleteRepair(UNKNOWN_ID);
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: { message: 'Repair not found' } });
+  });
+
+  it('returns 400 for a malformed repair id', async () => {
+    const res = await deleteRepair('not-an-id');
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: { message: 'Invalid repair id' } });
+  });
 });
