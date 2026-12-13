@@ -150,4 +150,14 @@ describe('api', () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe('/api/repairs/..%2Fvehicles');
   });
+
+  it('deleteRepair sends DELETE to the encoded repair path and resolves on 204', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 204, json: () => Promise.reject() });
+
+    await expect(api.deleteRepair('../vehicles')).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/repairs/..%2Fvehicles',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
 });
