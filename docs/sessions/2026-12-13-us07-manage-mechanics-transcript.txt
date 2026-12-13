@@ -1,0 +1,1262 @@
+▗ ▗   ▖ ▖  Claude Code v2.1.346
+           Opus 5.5 · Claude Enterprise
+ ▘▘   ▝▝   ~/code/autotrack-mechanics
+
+
+❯ /add-feature US-07 addition: mechanics can add, edit and delete mechanic      
+  accounts.                                                                     
+                                                                                
+  First update docs/PRD.md:                                                     
+  - In §12 Open Questions, move "Do mechanics need an admin/manager role to     
+  create other mechanics?" to Resolved: "No admin role. Any logged-in mechanic  
+  can manage mechanic accounts."                                                
+  - Add these acceptance criteria to US-07, and add POST /api/mechanics, PATCH  
+  /api/mechanics/:mechanicId and DELETE /api/mechanics/:mechanicId to the §8    
+  endpoints table (all Mechanic only).                                          
+                                                                                
+  Acceptance criteria:                                                          
+  - A mechanic can add a mechanic with name, position, email and a temporary    
+  password (stored only as a bcrypt hash, same as customer accounts). Email     
+  must be unique (409 on duplicate).                                            
+  - A mechanic can edit another mechanic's name, position and email. Unknown    
+  fields are rejected (400), same allowlist approach as customers.              
+  - A mechanic can delete a mechanic who is not assigned to any repair. If the  
+  mechanic is assigned to any repair, return 409 ("reassign their repairs       
+  first"), so repair history never points at a missing mechanic.                
+  - A mechanic cannot delete their own account (400).                           
+  - Customers and anonymous users get 403/401 on all of these. passwordHash     
+  never appears in any response.                                                
+  - In the Mechanics tab: an "Add mechanic" form, an Edit button per mechanic,  
+  and a Delete button that shows a confirmation ("Delete mechanic Alex Rivera?  
+  This can't be undone.") with Confirm and Cancel. Only Confirm deletes; Cancel 
+  changes nothing. Show the server's error message if the delete is refused.    
+                                                                                
+  Follow the existing customer create/edit/delete code as the pattern. One red  
+  commit and one green commit per criterion, backend first, then frontend.      
+
+⏺ Skill(add-feature)
+  ⎿  Loaded skill
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Baseline green: 297 backend + 128 frontend. Now reading the files this
+  touches.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ Explore is done. Here's the plan, bro. I haven't changed anything yet.
+
+  Explore
+
+  Setup: dependencies are installed, and we're on branch
+  feature/us07-manage-mechanics with a clean tree.
+
+  Baseline: all tests pass (backend 297/297, frontend 128/128).
+
+  Open question (§12): this feature depends on it. Your brief settles it (no
+  admin role; any logged-in mechanic manages mechanic accounts), so I'll record
+  that in the PRD as the first commit.
+
+  What exists:
+  - Routes: GET /api/mechanics and GET /:mechanicId/repairs, behind a
+    router-level requireAuth plus requireRole('mechanic').
+  - Pattern to copy: customerService.js, which has an allowlist validator, a
+    bcrypt temporary password, a duplicate-email 409, a not-found 404, and a
+    delete-blocked 409.
+  - Mechanic model: already has a unique email, passwordHash with select: false,
+    and an immutable role.
+  - Mechanics tab: shows read-only cards only.
+
+  What's missing: the POST, PATCH and DELETE services, controllers and routes;
+  api.createMechanic, api.updateMechanic and api.deleteMechanic; and the add,
+  edit and delete UI.
+
+  Access rule
+
+  Any authenticated mechanic can create, edit and delete mechanic accounts.
+  Customers get 403 and anonymous users get 401 on all three. Nobody ever
+  receives passwordHash.
+
+  Commits (red, then green, per criterion)
+
+  Step 0 is docs(prd): resolve §12, add the US-07 criteria, and add 3 rows to
+  §8.
+
+  Backend (new file backend/tests/integration/mechanicsManage.test.js):
+
+  #: B1
+  Criterion: POST /api/mechanics
+  Tests: Returns 201 with {id, name, position, email}. The password is stored
+    as a bcrypt hash and the new mechanic can log in with it. Duplicate email
+    → 409. Missing field, bad email or short password → 400.
+  ────────────────────────────────────────
+  #: B2
+  Criterion: PATCH /api/mechanics/:id
+  Tests: Updates name, position and email. Unknown fields (role, passwordHash,
+    $set) → 400. Duplicate email → 409. Unknown or malformed id → 404.
+  ────────────────────────────────────────
+  #: B3
+  Criterion: DELETE /api/mechanics/:id
+  Tests: An unassigned mechanic → 204. One assigned to any repair (Completed
+    included) → 409 "reassign their repairs first". Unknown id → 404.
+  ────────────────────────────────────────
+  #: B4
+  Criterion: Self-delete
+  Tests: Returns 400, and the account stays.
+  ────────────────────────────────────────
+  #: B5
+  Criterion: Access and no leaks
+  Tests: Customer → 403 and anonymous → 401 on all three routes. No
+    passwordHash in any response. The router-level guard already covers the
+    401/403 part, so this is likely a guard test verified by a temporary break
+    rather than a fake red.
+
+  Frontend (new file frontend/src/components/MechanicsTab.manage.test.jsx):
+
+  ┌─────┬────────────────────────────────────────────────────────────────────┐
+  │  #  │                             Criterion                              │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ F1  │ An "Add mechanic" form (Name, Position, Email, Temporary           │
+  │     │ password). It calls api.createMechanic, and the new card appears.  │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │ F2  │ An Edit button on each card opens a form. It sends only the fields │
+  │     │  that changed through api.updateMechanic, and the card updates.    │
+  ├─────┼────────────────────────────────────────────────────────────────────┤
+  │     │ Delete shows "Delete mechanic Alex Rivera? This can't be undone."  │
+  │ F3  │ with Confirm and Cancel. Only Confirm calls api.deleteMechanic;    │
+  │     │ Cancel changes nothing. If the server refuses, its message shows   │
+  │     │ in an alert. This replaces window.confirm for this tab.            │
+  └─────┴────────────────────────────────────────────────────────────────────┘
+
+  Phase 4: final test and lint run, then commit the plan file
+  docs/plans/us07-manage-mechanics.md and the session log
+  docs/sessions/2026-12-13-us07-manage-mechanics.md.
+
+  Assumptions
+
+  1. The email field in the edit form starts blank. An existing test
+     (mechanics.test.js, "never exposes login details") checks that GET 
+     /api/mechanics returns no email, so the form can't pre-fill it. I'll show
+     Name and Position pre-filled and an empty "New email (optional)" field
+     that's sent only if typed. I won't change that existing test or add a new
+     GET endpoint.
+  2. PATCH accepts only name, position and email. Your brief doesn't include
+     resetting a mechanic's password, so I'm leaving that out.
+  3. A mechanic can edit their own record. Your brief only blocks deleting
+     yourself.
+  4. No changes to seed data or E2E tests.
+
+  A gap I'm not fixing
+
+  Deleting a mechanic doesn't revoke their JWT. requireAuth trusts the token
+  without checking that the account still exists, so a deleted mechanic keeps
+  access until the token expires. No user story covers revoking tokens, so I'd
+  log this as a follow-up rather than build it now.
+
+  Should I go ahead with this plan, starting with the PRD commit on
+  feature/us07-manage-mechanics?
+
+✻ Cooked for 1m 5s · done 2:17 PM
+
+❯ also if i do a delete make sure it asks to confirm                            
+
+⏺ F3 already covers that: Delete never deletes straight away. It first shows the
+  confirmation with Confirm and Cancel, and only Confirm deletes. I'll test
+  that too: clicking Delete alone must not call the API. I'm taking your message
+  as approval, so starting now.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Bash(python3 - <<'EOF'
+      p='docs/PRD.md'…)
+  ⎿   docs/PRD.md | 13 ++++++++++++-
+      1 file changed, 12 insertions(+), 1 deletion(-)
+     ce0497a docs(prd): resolve admin-role question and add mechanic accoun
+     t management to US-07 (US-07)
+  ⎿  Updated docs/PRD.md +12 -1
+       99  - The mechanics list contains the five seeded mechanics.
+      100  - A mechanic can view repairs assigned to a mechanic.
+      101  - Each repair assignment refers to the mechanic and repair rec
+           ords.
+      102 +- A mechanic can add a mechanic with name, position, email, an
+          +d a temporary password (stored only as a bcrypt hash, same as 
+          +customer accounts). Email must be unique (409 on duplicate).  
+      103 +- A mechanic can edit a mechanic's name, position, and email. 
+          +Unknown fields are rejected (400).                            
+      104 +- A mechanic can delete a mechanic who is not assigned to any 
+          +repair. A mechanic assigned to any repair cannot be deleted (4
+          +09, "reassign their repairs first"), so repair history never p
+          +oints at a missing mechanic.                                  
+      105 +- A mechanic cannot delete their own account (400).           
+      106 +- Customers and anonymous users get 403/401 on all of these. T
+          +he password hash never appears in any response.               
+      107 +- The Mechanics tab has an "Add mechanic" form, an Edit button
+          + per mechanic, and a Delete button that asks for confirmation 
+          +("Delete mechanic Alex Rivera? This can't be undone.") with Co
+          +nfirm and Cancel. Only Confirm deletes; Cancel changes nothing
+          +. If the delete is refused, the server's error message is show
+          +n.                                                            
+      108 
+      109  ## 5. Application Screens
+      110 
+     ...
+      167  | GET | `/api/me/repairs` | View the authenticated customer's
+           repairs; server filters by own customer ID | Customer (own dat
+           a only) |
+      168  | GET | `/api/me/repairs/:repairId` | View one of the authenti
+           cated customer's repairs; server verifies ownership | Customer
+            (own data only) |
+      169  | GET | `/api/mechanics` | List mechanics with each one's coun
+           t of active (Pending or In Progress) repairs | Mechanic |
+      170 +| POST | `/api/mechanics` | Create a mechanic account with a t
+          +emporary password | Mechanic |                                
+      171 +| PATCH | `/api/mechanics/:mechanicId` | Edit a mechanic's nam
+          +e, position, or email | Mechanic |                            
+      172 +| DELETE | `/api/mechanics/:mechanicId` | Delete a mechanic as
+          +signed to no repair (409 otherwise; 400 for own account) | Mec
+          +hanic |                                                       
+      173  | GET | `/api/mechanics/:mechanicId/repairs` | View repairs as
+           signed to a mechanic | Mechanic |
+      174 
+      175  All non-login endpoints require authentication and enforce the
+            listed role. Customer-facing routes must derive ownership fro
+           m the authenticated identity and return no other customer's do
+           cuments.
+     ...
+      202 
+      203  ## 12. Open Questions
+      204 
+      196 -- Do mechanics need an admin/manager role to create other mech
+          -anics?                                                        
+      205 +None.                                                         
+      206 
+      207  ### Resolved
+      208 
+      209 +- **Do mechanics need an admin/manager role to create other me
+          +chanics?** No admin role. Any logged-in mechanic can manage me
+          +chanic accounts.                                              
+      210 +                                                              
+      211  - **How does a new customer account get its password?** The me
+           chanic sets a temporary password when creating the customer ac
+           count. It is stored only as a bcrypt hash, and customers are n
+           ot forced to change it.
+
+⏺ PRD is committed. Now B1 red: the POST tests.
+
+⏺ Write(backend/tests/integration/mechanicsManage.test.js)
+  ⎿  Wrote 88 lines to backend/tests/integration/mechanicsManage.test.js
+      1 import bcrypt from 'bcrypt';
+      2 import mongoose from 'mongoose';
+      3 import request from 'supertest';
+      4 import { createApp } from '../../src/app.js';
+      5 import { connectTestDb, clearTestDb, closeTestDb } from '../helpe
+        rs/testDb.js';
+      6 import { authHeader, createMechanic } from '../helpers/fixtures.j
+        s';
+      7 
+      8 // US-07: any logged-in mechanic can add, edit and delete mechani
+     … +81 lines (~3 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 10 fail with 404 because the route doesn't exist yet, which is the
+  expected reason.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now B1 green.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ B2 red: the PATCH tests.
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/backend && cat >>
+      tests/integration/mechanicsManage.test.js <<'EOF'…)
+  ⎿    11     Received: 404
+        1 Tests:       13 failed, 10 passed, 23 total
+  ⎿  Updated backend/tests/integration/mechanicsManage.test.js +81
+       86      expect(await storedMechanic('casey.brooks@autotrack.test')
+           ).toBeNull();
+       87    });
+       88  });
+       89 +                                                              
+       90 +describe('PATCH /api/mechanics/:mechanicId', () => {          
+       91 +  const UNKNOWN_ID = '64b7f0c2a1b2c3d4e5f60718';              
+       92 +  let casey;                                                  
+       93 +                                                              
+       94 +  beforeEach(async () => {                                    
+       95 +    casey = await createMechanic({                            
+       96 +      name: 'Casey Brooks',                                   
+       97 +      position: 'Apprentice',                                 
+       98 +      email: 'casey.brooks@autotrack.test',                   
+       99 +    });                                                       
+      100 +  });                                                         
+      101 +                                                              
+      102 +  function patch(id, body, user = alex) {                     
+      103 +    return request(app).patch(`${MECHANICS_PATH}/${id}`).set(a
+          +uthHeader(user)).send(body);                                  
+      104 +  }                                                           
+      105 +                                                              
+      106 +  it("updates another mechanic's name, position and email", as
+          +ync () => {                                                   
+      107 +    const res = await patch(casey._id, {                      
+      108 +      name: 'Casey Brooks-Lane',                              
+      109 +      position: 'Technician',                                 
+      110 +      email: 'Casey.Lane@AutoTrack.test',                     
+      111 +    });                                                       
+      112 +                                                              
+      113 +    expect(res.status).toBe(200);                             
+      114 +    expect(res.body.mechanic).toEqual({                       
+      115 +      id: casey._id.toString(),                               
+      116 +      name: 'Casey Brooks-Lane',                              
+      117 +      position: 'Technician',                                 
+      118 +      email: 'casey.lane@autotrack.test',                     
+      119 +    });                                                       
+      120 +    const stored = await storedMechanic('casey.lane@autotrack.
+          +test');                                                       
+      121 +    expect(stored.position).toBe('Technician');               
+      122 +    expect(stored.passwordHash).toBe(casey.passwordHash);     
+      123 +  });                                                         
+      124 +                                                              
+      125 +  it('changes only the fields supplied', async () => {        
+     … +44 lines (ctrl+o to expand)
+
+⏺ All 13 new tests fail because the route is missing. The two 404 tests fail on
+  the message body (Express's generic "Not found: …"). Committing red.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/backend && python3 - <<'EOF'
+      p='src/services/mechanicService.js'…)
+  ⎿  Test Suites: 21 passed, 21 total
+     Tests:       320 passed, 320 total
+     Checking formatting...
+     All matched files use Prettier code style!
+  ⎿  Updated backend/src/services/mechanicService.js +25 -2
+      3  import { Mechanic } from '../models/Mechanic.js';
+      4  import { Repair } from '../models/Repair.js';
+      5  import { AppError } from '../utils/AppError.js';
+      6 +import { isObjectIdString } from '../utils/validate.js';        
+      7  import { ACTIVE_REPAIR_STATUSES } from './repairRules.js';
+      8 
+      9  const DUPLICATE_KEY = 11000;
+     ...
+      63  };
+      64 
+      65  // Validates and normalizes mechanic input against an allowlist
+          : unknown keys (including
+      65 -// `role`, `passwordHash`, and `$` operators) are rejected with
+         - 400.                                                          
+      66 -function validateMechanicFields(body, allowed) {               
+      66 +// `role`, `passwordHash`, and `$` operators) are rejected with
+         + 400. With `partial`, only the                                 
+      67 +// supplied fields are checked, but at least one is required.  
+      68 +function validateMechanicFields(body, allowed, { partial = fals
+         +e } = {}) {                                                    
+      69    if (body === null || typeof body !== 'object' || Array.isArra
+          y(body)) {
+      70      throw new AppError('Request body must be an object', 400);
+      71    }
+     ...
+      75    }
+      76    const result = {};
+      77    for (const field of allowed) {
+      78 +    if (partial && body[field] === undefined) continue;        
+      79      result[field] = CHECKS[field](body);
+      80    }
+      81 +  if (Object.keys(result).length === 0) {                      
+      82 +    throw new AppError('At least one mechanic field is required
+         +', 400);                                                       
+      83 +  }                                                            
+      84    return result;
+      85  }
+      86 
+     ...
+      118    );
+      119    return toMechanicResponse(mechanic);
+      120  }
+      121 +                                                              
+      122 +async function findMechanicOr404(mechanicId) {                
+      123 +  const mechanic = isObjectIdString(mechanicId) ? await Mechan
+          +ic.findById(mechanicId) : null;                               
+      124 +  if (!mechanic) {                                            
+      125 +    throw new AppError('Mechanic not found', 404);            
+      126 +  }                                                           
+      127 +  return mechanic;                                            
+     … +10 lines (ctrl+o to expand)
+  ⎿  Updated backend/src/controllers/mechanicController.js +10 -1
+      1 -import { createMechanic, listMechanicsWithActiveRepairs } from '
+        -../services/mechanicService.js';                                
+      1 +import {                                                        
+      2 +  createMechanic,                                               
+      3 +  listMechanicsWithActiveRepairs,                               
+      4 +  updateMechanic,                                               
+      5 +} from '../services/mechanicService.js';                        
+      6  import { listMechanicRepairs } from '../services/repairService.j
+         s';
+      7 
+      8  export async function list(req, res) {
+     ...
+      18    const mechanic = await createMechanic(req.body);
+      19    res.status(201).json({ mechanic });
+      20  }
+      21 +                                                               
+      22 +export async function update(req, res) {                       
+      23 +  const mechanic = await updateMechanic(req.params.mechanicId, 
+         +req.body);                                                     
+      24 +  res.json({ mechanic });                                      
+      25 +}                                                              
+  ⎿  Updated backend/src/routes/mechanicRoutes.js +2 -1
+      1  import { Router } from 'express';
+      2 -import { create, list, repairs } from '../controllers/mechanicCo
+        -ntroller.js';                                                   
+      2 +import { create, list, repairs, update } from '../controllers/me
+        +chanicController.js';                                           
+      3  import { requireAuth, requireRole } from '../middleware/auth.js'
+         ;
+      4 
+      5  const router = Router();
+     ...
+       8 
+       9  router.post('/', create);
+      10  router.get('/', list);
+      11 +router.patch('/:mechanicId', update);                          
+      12  router.get('/:mechanicId/repairs', repairs);
+      13 
+      14  export default router;
+  ⎿  (timeout 5m)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ B3 red: the DELETE tests.
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/backend && python3 - <<'EOF'
+      p='tests/integration/mechanicsManage.test.js'…)
+  ⎿     4     Received: 404
+        1 Tests:       6 failed, 23 passed, 29 total
+  ⎿  Updated backend/tests/integration/mechanicsManage.test.js +56 -1
+       3  import request from 'supertest';
+       4  import { createApp } from '../../src/app.js';
+       5  import { connectTestDb, clearTestDb, closeTestDb } from '../hel
+          pers/testDb.js';
+       6 -import { authHeader, createMechanic } from '../helpers/fixtures
+         -.js';                                                          
+       6 +import { authHeader, createCustomer, createMechanic, createVehi
+         +cle } from '../helpers/fixtures.js';                           
+       7 +import { insertRepair } from '../helpers/repairFixtures.js';   
+       8 
+       9  // US-07: any logged-in mechanic can add, edit and delete mecha
+          nic accounts (PRD §12).
+      10  const MECHANICS_PATH = '/api/mechanics';
+     ...
+      168      expect(res.body).toEqual({ error: { message: 'Mechanic not
+            found' } });
+      169    });
+      170  });
+      171 +                                                              
+      172 +describe('DELETE /api/mechanics/:mechanicId', () => {         
+      173 +  const UNKNOWN_ID = '64b7f0c2a1b2c3d4e5f60718';              
+      174 +  let casey;                                                  
+      175 +                                                              
+      176 +  beforeEach(async () => {                                    
+      177 +    casey = await createMechanic({                            
+      178 +      name: 'Casey Brooks',                                   
+      179 +      position: 'Apprentice',                                 
+      180 +      email: 'casey.brooks@autotrack.test',                   
+      181 +    });                                                       
+      182 +  });                                                         
+      183 +                                                              
+      184 +  function remove(id, user = alex) {                          
+      185 +    return request(app).delete(`${MECHANICS_PATH}/${id}`).set(
+          +authHeader(user));                                            
+      186 +  }                                                           
+      187 +                                                              
+      188 +  it('deletes a mechanic who is assigned to no repair', async 
+          +() => {                                                       
+      189 +    const customer = await createCustomer();                  
+      190 +    const vehicle = await createVehicle(customer);            
+      191 +    await insertRepair(vehicle, { mechanic: alex._id });      
+      192 +    await insertRepair(vehicle, { mechanic: null });          
+      193 +                                                              
+      194 +    const res = await remove(casey._id);                      
+      195 +                                                              
+      196 +    expect(res.status).toBe(204);                             
+      197 +    expect(await storedMechanic('casey.brooks@autotrack.test')
+          +).toBeNull();                                                 
+      198 +  });                                                         
+     … +26 lines (ctrl+o to expand)
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+⏺ That was a filesystem timeout writing the git index (the repo's .git lives
+  under ~/Desktop), and it left no stale lock. Retrying once:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/backend && python3 - <<'EOF'
+      p='src/services/mechanicService.js'…)
+  ⎿  Test Suites: 21 passed, 21 total
+     Tests:       326 passed, 326 total
+  ⎿  Updated backend/src/services/mechanicService.js +10
+      135    await withDuplicateEmailCheck(() => mechanic.save());
+      136    return toMechanicResponse(mechanic);
+      137  }
+      138 +                                                              
+      139 +// Deletes a mechanic. A mechanic assigned to any repair, in a
+          +ny status, is kept (409), so                                  
+      140 +// repair history never points at a missing mechanic.         
+      141 +export async function deleteMechanic(mechanicId) {            
+      142 +  const mechanic = await findMechanicOr404(mechanicId);       
+      143 +  if (await Repair.exists({ mechanic: mechanic._id })) {      
+      144 +    throw new AppError('This mechanic is assigned to repairs; 
+          +reassign their repairs first', 409);                          
+      145 +  }                                                           
+      146 +  await mechanic.deleteOne();                                 
+      147 +}                                                             
+  ⎿  Updated backend/src/controllers/mechanicController.js +6
+      1  import {
+      2    createMechanic,
+      3 +  deleteMechanic,                                               
+      4    listMechanicsWithActiveRepairs,
+      5    updateMechanic,
+      6  } from '../services/mechanicService.js';
+     ...
+      24    const mechanic = await updateMechanic(req.params.mechanicId,
+          req.body);
+      25    res.json({ mechanic });
+      26  }
+      27 +                                                               
+      28 +export async function remove(req, res) {                       
+      29 +  await deleteMechanic(req.params.mechanicId);                 
+      30 +  res.status(204).end();                                       
+      31 +}                                                              
+  ⎿  Updated backend/src/routes/mechanicRoutes.js +2 -1
+      1  import { Router } from 'express';
+      2 -import { create, list, repairs, update } from '../controllers/me
+        -chanicController.js';                                           
+      2 +import { create, list, remove, repairs, update } from '../contro
+        +llers/mechanicController.js';                                   
+      3  import { requireAuth, requireRole } from '../middleware/auth.js'
+         ;
+      4 
+      5  const router = Router();
+     ...
+       9  router.post('/', create);
+      10  router.get('/', list);
+      11  router.patch('/:mechanicId', update);
+      12 +router.delete('/:mechanicId', remove);                         
+      13  router.get('/:mechanicId/repairs', repairs);
+      14 
+      15  export default router;
+  ⎿  (timeout 5m)
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ B4 red: a mechanic can't delete their own account.
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/backend && cat >>
+      tests/integration/mechanicsManage.test.js <<'EOF'…)
+  ⎿      Expected: 400
+         Received: 204
+     Tests:       1 failed, 29 passed, 30 total
+  ⎿  Updated backend/tests/integration/mechanicsManage.test.js +10
+      222      expect(res.body).toEqual({ error: { message: 'Mechanic not
+            found' } });
+      223    });
+      224  });
+      225 +                                                              
+      226 +describe('DELETE /api/mechanics/:mechanicId on your own accoun
+          +t', () => {                                                   
+      227 +  it('refuses with 400 and keeps the account', async () => {  
+      228 +    const res = await request(app).delete(`${MECHANICS_PATH}/$
+          +{alex._id}`).set(authHeader(alex));                           
+      229 +                                                              
+      230 +    expect(res.status).toBe(400);                             
+      231 +    expect(res.body.error.message).toMatch(/your own account/)
+          +;                                                             
+      232 +    expect(await storedMechanic('alex.rivera@autotrack.test'))
+          +.not.toBeNull();                                              
+      233 +  });                                                         
+      234 +});                                                           
+
+⏺ It fails for the right reason: today you can delete yourself (204).
+
+⏺ Bash(git add backend/tests && git commit -qm "test(mechanics): red - add
+      failing test that a mechanic cannot delete their own account (US-07)…)
+  ⎿  8df40d3 test(mechanics): red - add failing test that a mechanic cannot
+      delete their own account (US-07)
+     Test Suites: 21 passed, 21 total
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated backend/src/services/mechanicService.js +6 -2
+      137  }
+      138 
+      139  // Deletes a mechanic. A mechanic assigned to any repair, in a
+           ny status, is kept (409), so
+      140 -// repair history never points at a missing mechanic.         
+      141 -export async function deleteMechanic(mechanicId) {            
+      140 +// repair history never points at a missing mechanic. `current
+          +MechanicId` is the signed-in                                  
+      141 +// mechanic, who cannot delete their own account.             
+      142 +export async function deleteMechanic(mechanicId, currentMechan
+          +icId) {                                                       
+      143 +  if (mechanicId === currentMechanicId) {                     
+      144 +    throw new AppError('You cannot delete your own account', 4
+          +00);                                                          
+      145 +  }                                                           
+      146    const mechanic = await findMechanicOr404(mechanicId);
+      147    if (await Repair.exists({ mechanic: mechanic._id })) {
+      148      throw new AppError('This mechanic is assigned to repairs; 
+           reassign their repairs first', 409);
+  ⎿  Updated backend/src/controllers/mechanicController.js +1 -1
+      26  }
+      27 
+      28  export async function remove(req, res) {
+      29 -  await deleteMechanic(req.params.mechanicId);                 
+      29 +  await deleteMechanic(req.params.mechanicId, req.user.id);    
+      30    res.status(204).end();
+      31  }
+  ⎿  (timeout 5m)
+
+⏺ The check compares raw strings and accepts uppercase hex, so my own record
+  could still be deleted through an uppercased ID. I'll commit this green, then
+  write a failing test for the bypass before fixing it. · summary
+
+⏺ Bash(git add backend/src && git commit -qm "feat(mechanics): green - refuse to
+      let a mechanic delete their own account (US-07)…)
+  ⎿  3110b9f feat(mechanics): green - refuse to let a mechanic delete their
+      own account (US-07)
+         Expected: 400
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated backend/tests/integration/mechanicsManage.test.js +9
+      231      expect(res.body.error.message).toMatch(/your own account/)
+           ;
+      232      expect(await storedMechanic('alex.rivera@autotrack.test'))
+           .not.toBeNull();
+      233    });
+      234 +                                                              
+      235 +  it('refuses even when the id is written in uppercase', async
+          + () => {                                                      
+      236 +    const res = await request(app)                            
+      237 +      .delete(`${MECHANICS_PATH}/${alex._id.toString().toUpper
+          +Case()}`)                                                     
+      238 +      .set(authHeader(alex));                                 
+      239 +                                                              
+      240 +    expect(res.status).toBe(400);                             
+      241 +    expect(await storedMechanic('alex.rivera@autotrack.test'))
+          +.not.toBeNull();                                              
+      242 +  });                                                         
+      243  });
+
+⏺ The bypass is real: the uppercase id deleted the signed-in mechanic.
+  Committing red, then the fix: compare after the lookup, using the stored _id.
+
+⏺ Bash(git add backend/tests && git commit -qm "test(mechanics): red - add
+      failing test that an uppercase id cannot bypass the self-delete check
+      (US-07)…)
+  ⎿  99f5e7a test(mechanics): red - add failing test that an uppercase id c
+     annot bypass the self-delete check (US-07)
+     Test Suites: 21 passed, 21 total
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated backend/src/services/mechanicService.js +3 -2
+      140  // repair history never points at a missing mechanic. `current
+           MechanicId` is the signed-in
+      141  // mechanic, who cannot delete their own account.
+      142  export async function deleteMechanic(mechanicId, currentMechan
+           icId) {
+      143 -  if (mechanicId === currentMechanicId) {                     
+      143 +  const mechanic = await findMechanicOr404(mechanicId);       
+      144 +  // Compare the stored id, not the URL text: ObjectId hex is 
+          +case-insensitive.                                             
+      145 +  if (mechanic._id.toString() === currentMechanicId) {        
+      146      throw new AppError('You cannot delete your own account', 4
+           00);
+      147    }
+      146 -  const mechanic = await findMechanicOr404(mechanicId);       
+      148    if (await Repair.exists({ mechanic: mechanic._id })) {
+      149      throw new AppError('This mechanic is assigned to repairs; 
+           reassign their repairs first', 409);
+      150    }
+  ⎿  (timeout 5m)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ B5: access control and no passwordHash leaks. I expect these to pass already
+  (the router-level guard is in place), so I'll verify them with a temporary
+  break rather than fake a red.
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/backend && cat >>
+      tests/integration/mechanicsManage.test.js <<'EOF'…)
+  ⎿  Tests:       38 passed, 38 total
+  ⎿  Updated backend/tests/integration/mechanicsManage.test.js +43
+      241      expect(await storedMechanic('alex.rivera@autotrack.test'))
+           .not.toBeNull();
+      242    });
+      243  });
+      244 +                                                              
+      245 +describe('access to mechanic account management', () => {     
+      246 +  const ROUTES = [                                            
+      247 +    ['POST', () => request(app).post(MECHANICS_PATH).send(NEW_
+          +MECHANIC)],                                                   
+      248 +    ['PATCH', () => request(app).patch(`${MECHANICS_PATH}/${al
+          +ex._id}`).send({ name: 'X' })],                               
+      249 +    ['DELETE', () => request(app).delete(`${MECHANICS_PATH}/${
+          +alex._id}`)],                                                 
+      250 +  ];                                                          
+      251 +                                                              
+      252 +  it.each(ROUTES)('%s returns 403 for a customer and changes n
+          +othing', async (_method, send) => {                           
+      253 +    const customer = await createCustomer();                  
+      254 +                                                              
+      255 +    const res = await send().set(authHeader(customer));       
+      256 +                                                              
+      257 +    expect(res.status).toBe(403);                             
+      258 +    expect(await storedMechanic('alex.rivera@autotrack.test'))
+          +.toMatchObject({                                              
+      259 +      name: 'Alex Rivera',                                    
+      260 +    });                                                       
+      261 +    expect(await storedMechanic('casey.brooks@autotrack.test')
+          +).toBeNull();                                                 
+      262 +  });                                                         
+      263 +                                                              
+      264 +  it.each(ROUTES)('%s returns 401 without a token', async (_me
+          +thod, send) => {                                              
+      265 +    const res = await send();                                 
+      266 +                                                              
+      267 +    expect(res.status).toBe(401);                             
+      268 +    expect(await storedMechanic('alex.rivera@autotrack.test'))
+          +.not.toBeNull();                                              
+      269 +  });                                                         
+      270 +                                                              
+      271 +  it('never returns passwordHash from create or edit', async (
+          +) => {                                                        
+      272 +    const created = await request(app)                        
+      273 +      .post(MECHANICS_PATH)                                   
+      274 +      .set(authHeader(alex))                                  
+      275 +      .send(NEW_MECHANIC);                                    
+      276 +    const edited = await request(app)                         
+      277 +      .patch(`${MECHANICS_PATH}/${created.body.mechanic.id}`) 
+      278 +      .set(authHeader(alex))                                  
+      279 +      .send({ position: 'Technician' });                      
+      280 +                                                              
+     … +6 lines (ctrl+o to expand)
+
+⏺ They all pass on the first run, as expected. Now the temporary breaks: (1)
+  remove the role guard from the mechanics router, (2) make the response include
+  the whole document.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both injected breaks were caught: the 3 customer-403 tests fail without the
+  role guard, and the leak and exact-shape tests fail when the whole document is
+  returned. With the code restored, all 38 pass. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The backend passes all 335 tests, so I'm leaving out the optional refactor of
+  mechanicService's duplicated checks and will note it as a follow-up. Next I'm
+  looking at the frontend F1 failure in the "Add mechanic" form. · summary
+
+⏺ Write(frontend/src/components/MechanicsTab.manage.test.jsx)
+  ⎿  Wrote 106 lines to
+     frontend/src/components/MechanicsTab.manage.test.jsx
+       1 import { fireEvent, render, screen, waitFor, within } from '@tes
+         ting-library/react';
+       2 import { afterEach, beforeEach, describe, expect, it, vi } from
+         'vitest';
+       3 import { api } from '../services/apiClient.js';
+       4 import MechanicsTab from './MechanicsTab.jsx';
+       5 
+       6 // US-07: mechanics can add, edit and delete mechanic accounts f
+         rom the Mechanics tab.
+       7 vi.mock('../services/apiClient.js', () => ({
+     … +99 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Green: MechanicForm, api.createMechanic, and the tab wiring.
+
+⏺ Write(frontend/src/components/MechanicForm.jsx)
+  ⎿  Wrote 76 lines to frontend/src/components/MechanicForm.jsx
+       1 import { useId, useState } from 'react';
+       2 import { api } from '../services/apiClient.js';
+       3 
+       4 const EMPTY = { name: '', position: '', email: '', temporaryPass
+         word: '' };
+       5 
+       6 // Creates a mechanic login account. The temporary password is s
+         tored by the server only as a
+       7 // bcrypt hash (PRD US-07).
+       8 export default function MechanicForm({ onCreated, onCancel }) {
+     … +68 lines (ctrl+o to expand)
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/frontend/src && python3 - <<'EOF'
+      p='services/apiClient.js'…)
+  ⎿   Test Files  16 passed (16)
+           Tests  132 passed (132)
+  ⎿  Updated frontend/src/services/apiClient.js +2
+      109    createCustomer: async (fields) =>
+      110      (await apiRequest('/api/customers', { method: 'POST', body
+           : fields })).customer,
+      111    listMechanics: async () => (await apiRequest('/api/mechanics
+           ')).mechanics,
+      112 +  createMechanic: async (fields) =>                           
+      113 +    (await apiRequest('/api/mechanics', { method: 'POST', body
+          +: fields })).mechanic,                                        
+      114    // Resolves with { mechanic, repairs }.
+      115    listMechanicRepairs: async (id) => apiRequest(`/api/mechanic
+           s/${encode(id)}/repairs`),
+      116  };
+  ⎿  Updated frontend/src/components/MechanicsTab.jsx +27 -11
+      1  import { useEffect, useId, useState } from 'react';
+      2  import { api } from '../services/apiClient.js';
+      3  import { formatDate, vehicleLabel } from '../utils/format.js';
+      4 +import MechanicForm from './MechanicForm.jsx';                  
+      5  import StatusBadge from './StatusBadge.jsx';
+      6 
+      7  function activeLabel(count) {
+     ...
+      81  }
+      82 
+      83  // Mechanics tab: a card per mechanic with their position, acti
+          ve (Pending or In Progress)
+      83 -// repair count, and the repairs assigned to them.             
+      84 +// repair count, and the repairs assigned to them, plus an Add 
+         +mechanic form (PRD US-07).                                     
+      85  export default function MechanicsTab() {
+      86    const id = useId();
+      87    const [mechanics, setMechanics] = useState(null);
+      88    const [loadError, setLoadError] = useState('');
+      89 +  const [formOpen, setFormOpen] = useState(false);             
+      90 
+      91    useEffect(() => {
+      92      let cancelled = false;
+     ...
+       99      };
+      100    }, []);
+      101 
+      102 +  function handleCreated(mechanic) {                          
+      103 +    const { id: mechanicId, name, position } = mechanic;      
+      104 +    setMechanics((list) => [...list, { id: mechanicId, name, p
+          +osition, activeRepairs: 0 }]);                                
+      105 +    setFormOpen(false);                                       
+      106 +  }                                                           
+      107 +                                                              
+      108    if (loadError) {
+      109      return <p role="alert">{loadError}</p>;
+      110    }
+      111    if (mechanics === null) {
+      112      return <p>Loading mechanics…</p>;
+      113    }
+      106 -  if (mechanics.length === 0) {                               
+      107 -    return <p>No mechanics yet.</p>;                          
+      108 -  }                                                           
+      114 
+      115    return (
+     … +27 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ F2 red: an Edit button on each card.
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/frontend && cat >>
+      src/components/MechanicsTab.manage.test.jsx <<'EOF'…)
+  ⎿       × opens a form with the mechanic's details and sends only what ch
+     anged 32ms
+          × sends a new email only when one is typed 28ms
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated frontend/src/components/MechanicsTab.manage.test.jsx +73
+      104      expect(screen.getByRole('button', { name: 'Add mechanic' }
+           )).toBeInTheDocument();
+      105    });
+      106  });
+      107 +                                                              
+      108 +describe('editing a mechanic', () => {                        
+      109 +  async function openEdit(name) {                             
+      110 +    await renderLoaded();                                     
+      111 +    fireEvent.click(screen.getByRole('button', { name: `Edit $
+          +{name}` }));                                                  
+      112 +    return screen.findByRole('form', { name: `Edit ${name}` })
+          +;                                                             
+      113 +  }                                                           
+      114 +                                                              
+      115 +  it("opens a form with the mechanic's details and sends only 
+          +what changed", async () => {                                  
+      116 +    api.updateMechanic.mockResolvedValue({                    
+      117 +      id: 'm2',                                               
+      118 +      name: 'Casey Brooks',                                   
+      119 +      position: 'Technician',                                 
+      120 +      email: 'casey.brooks@autotrack.test',                   
+      121 +    });                                                       
+      122 +    const form = await openEdit('Casey Brooks');              
+      123 +                                                              
+      124 +    expect(within(form).getByLabelText('Name')).toHaveValue('C
+          +asey Brooks');                                                
+      125 +    expect(within(form).getByLabelText('Position')).toHaveValu
+          +e('Apprentice');                                              
+      126 +    expect(within(form).getByLabelText('New email (optional)')
+          +).toHaveValue('');                                            
+      127 +    fireEvent.change(within(form).getByLabelText('Position'), 
+          +{                                                             
+      128 +      target: { value: 'Technician' },                        
+      129 +    });                                                       
+      130 +    fireEvent.click(within(form).getByRole('button', { name: '
+          +Save changes' }));                                            
+      131 +                                                              
+      132 +    await waitFor(() =>                                       
+      133 +      expect(api.updateMechanic).toHaveBeenCalledWith('m2', { 
+          +position: 'Technician' }),                                    
+      134 +    );                                                        
+      135 +    const card = await screen.findByRole('article', { name: 'C
+          +asey Brooks' });                                              
+      136 +    expect(within(card).getByText('Technician')).toBeInTheDocu
+          +ment();                                                       
+      137 +    expect(within(card).getByText('0 active repairs')).toBeInT
+          +heDocument();                                                 
+      138 +    expect(screen.queryByRole('form', { name: 'Edit Casey Broo
+          +ks' })).not.toBeInTheDocument();                              
+      139 +  });                                                         
+      140 +                                                              
+      141 +  it('sends a new email only when one is typed', async () => {
+      142 +    api.updateMechanic.mockResolvedValue({ ...CASEY, email: 'c
+          +asey.new@autotrack.test' });                                  
+      143 +    const form = await openEdit('Casey Brooks');              
+     … +36 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(frontend/src/components/MechanicEditForm.jsx)
+  ⎿  Wrote 84 lines to frontend/src/components/MechanicEditForm.jsx
+       1 import { useId, useState } from 'react';
+       2 import { api } from '../services/apiClient.js';
+       3 
+       4 // Edits a mechanic's name, position and email. The mechanics li
+         st never includes email, so the
+       5 // email field starts empty and is sent only when a new one is t
+         yped. Only changed fields are
+       6 // sent; saving with no changes just closes the form.
+       7 export default function MechanicEditForm({ mechanic, onSaved, on
+         Cancel }) {
+     … +77 lines (ctrl+o to expand)
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/frontend/src && python3 - <<'EOF'
+      p='services/apiClient.js'…)
+  ⎿   Test Files  16 passed (16)
+           Tests  136 passed (136)
+  ⎿  Updated frontend/src/services/apiClient.js +2
+      111    listMechanics: async () => (await apiRequest('/api/mechanics
+           ')).mechanics,
+      112    createMechanic: async (fields) =>
+      113      (await apiRequest('/api/mechanics', { method: 'POST', body
+           : fields })).mechanic,
+      114 +  updateMechanic: async (id, changes) =>                      
+      115 +    (await apiRequest(`/api/mechanics/${encode(id)}`, { method
+          +: 'PATCH', body: changes })).mechanic,                        
+      116    // Resolves with { mechanic, repairs }.
+      117    listMechanicRepairs: async (id) => apiRequest(`/api/mechanic
+           s/${encode(id)}/repairs`),
+      118  };
+  ⎿  Updated frontend/src/components/MechanicsTab.jsx +27 -2
+      1  import { useEffect, useId, useState } from 'react';
+      2  import { api } from '../services/apiClient.js';
+      3  import { formatDate, vehicleLabel } from '../utils/format.js';
+      4 +import MechanicEditForm from './MechanicEditForm.jsx';          
+      5  import MechanicForm from './MechanicForm.jsx';
+      6  import StatusBadge from './StatusBadge.jsx';
+      7 
+     ...
+      43    );
+      44  }
+      45 
+      45 -function MechanicCard({ mechanic, headingId }) {               
+      46 +function MechanicCard({ mechanic, headingId, onEdit }) {       
+      47    const [open, setOpen] = useState(false);
+      48    const [state, setState] = useState({ repairs: null, error: ''
+           });
+      49 
+     ...
+      76        >
+      77          {open ? 'Hide repairs' : 'View repairs'}
+      78        </button>
+      79 +      <button type="button" aria-label={`Edit ${mechanic.name}`
+         +} onClick={() => onEdit(mechanic)}>                            
+      80 +        Edit                                                   
+      81 +      </button>                                                
+      82        {open && <AssignedRepairs mechanic={mechanic} state={stat
+          e} />}
+      83      </article>
+      84    );
+     ...
+      91    const [mechanics, setMechanics] = useState(null);
+      92    const [loadError, setLoadError] = useState('');
+      93    const [formOpen, setFormOpen] = useState(false);
+      94 +  const [editing, setEditing] = useState(null);                
+      95 
+      96    useEffect(() => {
+      97      let cancelled = false;
+     ...
+      110      setFormOpen(false);
+      111    }
+      112 
+      113 +  // The response has no active repair count, so keep the one 
+          +already shown.                                                
+      114 +  function handleSaved({ id: mechanicId, name, position }) {  
+      115 +    setMechanics((list) =>                                    
+      116 +      list.map((item) => (item.id === mechanicId ? { ...item, 
+          +name, position } : item)),                                    
+      117 +    );                                                        
+      118 +    setEditing(null);                                         
+     … +31 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ F3 red: Delete with a confirmation step (what you asked for). Clicking Delete
+  alone must never call the API.
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/frontend && cat >>
+      src/components/MechanicsTab.manage.test.jsx <<'EOF'…)
+  ⎿       × asks for confirmation first and does not delete on the Delete c
+     lick alone 31ms
+          × deletes on Confirm and removes the card 30ms
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated frontend/src/components/MechanicsTab.manage.test.jsx +55
+      177      expect(api.updateMechanic).not.toHaveBeenCalled();
+      178    });
+      179  });
+      180 +                                                              
+      181 +describe('deleting a mechanic', () => {                       
+      182 +  async function askToDelete(name) {                          
+      183 +    await renderLoaded();                                     
+      184 +    fireEvent.click(screen.getByRole('button', { name: `Delete
+          + ${name}` }));                                                
+      185 +    return screen.findByRole('alertdialog', { name: `Delete me
+          +chanic ${name}?` });                                          
+      186 +  }                                                           
+      187 +                                                              
+      188 +  it('asks for confirmation first and does not delete on the D
+          +elete click alone', async () => {                             
+      189 +    const dialog = await askToDelete('Alex Rivera');          
+      190 +                                                              
+      191 +    expect(dialog).toHaveTextContent("Delete mechanic Alex Riv
+          +era? This can't be undone.");                                 
+      192 +    expect(within(dialog).getByRole('button', { name: 'Confirm
+          +' })).toBeInTheDocument();                                    
+      193 +    expect(within(dialog).getByRole('button', { name: 'Cancel'
+          + })).toBeInTheDocument();                                     
+      194 +    expect(api.deleteMechanic).not.toHaveBeenCalled();        
+      195 +  });                                                         
+      196 +                                                              
+      197 +  it('deletes on Confirm and removes the card', async () => { 
+      198 +    api.deleteMechanic.mockResolvedValue(undefined);          
+      199 +    const dialog = await askToDelete('Casey Brooks');         
+      200 +                                                              
+      201 +    fireEvent.click(within(dialog).getByRole('button', { name:
+          + 'Confirm' }));                                               
+      202 +                                                              
+      203 +    await waitFor(() => expect(api.deleteMechanic).toHaveBeenC
+          +alledWith('m2'));                                             
+      204 +    await waitFor(() =>                                       
+      205 +      expect(screen.queryByRole('article', { name: 'Casey Broo
+          +ks' })).not.toBeInTheDocument(),                              
+      206 +    );                                                        
+      207 +    expect(screen.getByRole('article', { name: 'Alex Rivera' }
+          +)).toBeInTheDocument();                                       
+      208 +  });                                                         
+      209 +                                                              
+      210 +  it('changes nothing on Cancel', async () => {               
+      211 +    const dialog = await askToDelete('Casey Brooks');         
+      212 +                                                              
+      213 +    fireEvent.click(within(dialog).getByRole('button', { name:
+          + 'Cancel' }));                                                
+      214 +                                                              
+      215 +    expect(screen.queryByRole('alertdialog')).not.toBeInTheDoc
+          +ument();                                                      
+      216 +    expect(api.deleteMechanic).not.toHaveBeenCalled();        
+     … +18 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(cd /Users/god/code/autotrack-mechanics/frontend/src && python3 - <<'EOF'
+      p='services/apiClient.js'…)
+  ⎿   Test Files  16 passed (16)
+           Tests  140 passed (140)
+  ⎿  Updated frontend/src/services/apiClient.js +3
+      113      (await apiRequest('/api/mechanics', { method: 'POST', body
+           : fields })).mechanic,
+      114    updateMechanic: async (id, changes) =>
+      115      (await apiRequest(`/api/mechanics/${encode(id)}`, { method
+           : 'PATCH', body: changes })).mechanic,
+      116 +  deleteMechanic: async (id) => {                             
+      117 +    await apiRequest(`/api/mechanics/${encode(id)}`, { method:
+          + 'DELETE' });                                                 
+      118 +  },                                                          
+      119    // Resolves with { mechanic, repairs }.
+      120    listMechanicRepairs: async (id) => apiRequest(`/api/mechanic
+           s/${encode(id)}/repairs`),
+      121  };
+  ⎿  Updated frontend/src/components/MechanicsTab.jsx +61 -1
+      43    );
+      44  }
+      45 
+      46 -function MechanicCard({ mechanic, headingId, onEdit }) {       
+      46 +// Asks before deleting: only Confirm calls the API, and Cancel
+         + changes nothing.                                              
+      47 +function DeleteConfirmation({ mechanic, busy, onConfirm, onCanc
+         +el }) {                                                        
+      48 +  const questionId = useId();                                  
+      49 +  return (                                                     
+      50 +    <div role="alertdialog" aria-labelledby={questionId} classN
+         +ame="confirm-delete">                                          
+      51 +      <p>                                                      
+      52 +        <span id={questionId}>Delete mechanic {mechanic.name}?<
+         +/span> This can&apos;t be undone.                              
+      53 +      </p>                                                     
+      54 +      <button type="button" disabled={busy} onClick={onConfirm}
+         +>                                                              
+      55 +        Confirm                                                
+      56 +      </button>                                                
+      57 +      <button type="button" disabled={busy} onClick={onCancel}>
+      58 +        Cancel                                                 
+      59 +      </button>                                                
+      60 +    </div>                                                     
+      61 +  );                                                           
+      62 +}                                                              
+      63 +                                                               
+      64 +function MechanicCard({ mechanic, headingId, onEdit, onDeleted 
+         +}) {                                                           
+      65    const [open, setOpen] = useState(false);
+      66    const [state, setState] = useState({ repairs: null, error: ''
+           });
+      67 +  const [confirming, setConfirming] = useState(false);         
+      68 +  const [deleting, setDeleting] = useState(false);             
+      69 +  const [deleteError, setDeleteError] = useState('');          
+      70 
+      71 +  async function confirmDelete() {                             
+      72 +    setDeleteError('');                                        
+      73 +    setDeleting(true);                                         
+      74 +    try {                                                      
+      75 +      await api.deleteMechanic(mechanic.id);                   
+      76 +      onDeleted(mechanic.id);                                  
+      77 +    } catch (err) {                                            
+      78 +      setDeleteError(err.message);                             
+      79 +      setConfirming(false);                                    
+      80 +      setDeleting(false);                                      
+      81 +    }                                                          
+     … +49 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All criteria are built. Phase 4: final verification (lint, format check, all
+  tests, build, and E2E, since I changed the Mechanics tab layout).
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ mechanicService.js coverage is 96.9% (target 80%). The earlier 0% came from
+  running jest without the ESM flag. Now the plan file and session log.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(docs/plans/us07-manage-mechanics.md)
+  ⎿  Wrote 33 lines to docs/plans/us07-manage-mechanics.md
+      1 # US-07 addition: manage mechanic accounts: plan
+      2 
+      3 ## Context
+      4 
+      5 Any logged-in mechanic can add, edit, and delete mechanic account
+        s. This resolves the PRD §12 open question: there is no admin rol
+        e. Branch `feature/us07-manage-mechanics`; no GitHub issue, so co
+        mmits end with `(US-07)`. Pattern: the customer create/edit/delet
+        e code (`customerService.js`, `CustomersTab.jsx`).
+      6 
+     … +27 lines (ctrl+o to expand)
+
+⏺ Write(docs/sessions/2026-12-13-us07-manage-mechanics.md)
+  ⎿  Wrote 29 lines to docs/sessions/2026-12-13-us07-manage-mechanics.md
+       1 # 2026-12-13: US-07 addition: manage mechanic accounts
+       2 
+       3 ## Goal
+       4 
+       5 Let any logged-in mechanic add, edit, and delete mechanic accoun
+         ts, resolving the PRD §12 admin-role question (no admin role). P
+         lan: `docs/plans/us07-manage-mechanics.md`.
+       6 
+       7 ## Prompts used
+       8 
+     … +21 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Done, bro. Mechanics can now add, edit and delete mechanic accounts from the
+  Mechanics tab, and Delete always asks for confirmation first: clicking Delete
+  only opens "Delete mechanic Alex Rivera? This can't be undone." with Confirm
+  and Cancel. A test checks that clicking Delete alone never calls the API, and
+  that Cancel changes nothing.
+
+  Everything passes on feature/us07-manage-mechanics: backend 335 tests,
+  frontend 140, E2E 3, plus lint, the format check and the build. Coverage on
+  mechanicService.js is 96.9%. I haven't pushed anything.
+
+  How each criterion was built
+
+  Criterion: PRD update
+  How: docs(prd) commit: §12 marked resolved (no admin role), US-07 criteria
+    added, 3 endpoints added to §8
+  ────────────────────────────────────────
+  Criterion: Add a mechanic (409 on duplicate email)
+  How: red → green
+  ────────────────────────────────────────
+  Criterion: Edit name, position and email (unknown fields get 400)
+  How: red → green
+  ────────────────────────────────────────
+  Criterion: Delete is refused with 409 if the mechanic is on any repair,
+    Completed included
+  How: red → green
+  ────────────────────────────────────────
+  Criterion: You can't delete your own account (400)
+  How: red → green, plus an extra red → green for a bug I found along the way
+    (below)
+  ────────────────────────────────────────
+  Criterion: Customers get 403, anonymous users get 401, no passwordHash in
+    responses
+  How: Guard test. These passed on the first run because the existing router
+    guard already covered them, so I checked them by temporarily breaking the
+    code: removing the role check failed 3 tests, and returning the whole
+    document failed the leak test.
+  ────────────────────────────────────────
+  Criterion: Add mechanic form
+  How: red → green
+  ────────────────────────────────────────
+  Criterion: Edit button on each mechanic
+  How: red → green
+  ────────────────────────────────────────
+  Criterion: Delete with Confirm and Cancel, showing the server's error if
+    refused
+  How: red → green
+
+  That's 19 commits in total, ending with the plan file and the session log.
+
+  Where I changed your process or plan
+
+  - Self-delete bug: my first version of the self-delete check compared the id
+    as text. Sending your own id in uppercase still found your record, so you
+    could delete yourself. I wrote a failing test for that first, then fixed it
+    by comparing the id stored in the database.
+  - Email in the edit form starts empty: the existing mechanics list
+    deliberately never returns email, so the form can't fill it in. The field is
+    "New email (optional)" and is only sent if you type something.
+  - No refactor commit: mechanicService now repeats about 30 lines of field
+    checks from customerService. Sharing them would mean editing the customer
+    code, so I left it.
+  - One commit hit a filesystem timeout: git timed out writing its index file,
+    probably because the main repo lives under ~/Desktop. It left nothing broken
+    and the retry worked.
+
+  Follow-ups
+
+  1. A deleted mechanic's login token keeps working until it expires, because
+     the auth check doesn't confirm the account still exists.
+  2. CLAUDE.md still says the admin-role question in §12 is open. I didn't edit
+     it because you didn't ask me to.
+  3. The duplicated field checks between customers and mechanics could be moved
+     into a shared helper.
+
+  Run /export now to save this session log.
+
+✻ Cogitated for 7m 58s · done 2:25 PM
