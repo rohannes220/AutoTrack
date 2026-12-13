@@ -29,7 +29,7 @@ Claude (Opus) in a cloud workspace, working from the meeting notes, PRD, CLAUDE.
 1. **Seed counts:** the meeting notes said "about 3 mechanics, 6 customers, 10 vehicles, 12 work orders", but PRD §7 and US-07 ("the five seeded mechanics") say 5/20/20. The seed follows the PRD.
 2. **Changed partner test:** `DashboardPage.test.jsx` › App now saves a mechanic session before rendering, because the dashboard is behind login (commit `850f541`). Only the setup changed; the assertions are the same.
 3. **Customer delete** is not in the PRD originally; the notes asked for it, so the rule (409 while vehicles remain) was added to the PRD.
-4. Rohan's notes mark **work order delete** and **mechanic CRUD** as done, but `feature/mechanic-dashboard` only has repair create/list/update and `GET /api/mechanics`. `GET /api/mechanics/:mechanicId/repairs` (PRD §8) is also missing. If that work is on an unpushed branch, it still needs merging.
+4. Rohan's notes mark **work order delete** and **mechanic CRUD** as done, but `feature/mechanic-dashboard` only has repair create/list/update and `GET /api/mechanics`. If that work is on an unpushed branch, it still needs merging. (`GET /api/mechanics/:mechanicId/repairs` was also missing; it was added later in this session, see below.)
 
 ## Test results
 
@@ -43,6 +43,16 @@ Claude (Opus) in a cloud workspace, working from the meeting notes, PRD, CLAUDE.
 | Frontend production build | Builds |
 
 Red/green for the new DB-backed tests (`customersManage`, `meRepairs`, `seed`) was therefore not observed in this session. Run `npm test` and `npm run test:e2e` locally before merging.
+
+## Follow-up the same morning
+
+| Area | Change |
+| --- | --- |
+| US-07 | `GET /api/mechanics/:mechanicId/repairs` (PRD §8): the mechanic's public details plus every assigned repair in all statuses; 404 for unknown ids, mechanic-only. Red `mechanicRepairs.test.js`, then green. |
+| Frontend | Each card in the Mechanics tab has a View repairs toggle that loads that mechanic's repairs. New tests in `MechanicsTab.repairs.test.jsx`; Rohan's `MechanicsTab.test.jsx` is unchanged and passes. |
+| CI | `.github/workflows/ci.yml`: lint + format check + frontend tests + build, backend tests with coverage (cached MongoDB binary), then Playwright E2E with the report uploaded on failure. |
+
+After the follow-up: frontend 128/128, runnable backend unit tests 62/62, lint and Prettier clean. `npm ci --dry-run` confirms the lock file is in sync. The new backend integration tests were not run here, for the same MongoDB reason as above; the CI workflow will run them on the PR.
 
 ## Problems
 

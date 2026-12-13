@@ -13,7 +13,7 @@ AutoTrack is a web app for one auto repair shop: mechanics manage customers, veh
   - Repairs: count cards, status filter, create work orders (`WO-0001`, ...), assign to me, and move Pending → In Progress → Completed (final).
   - Vehicles: register vehicles and link them to an owner.
   - Customers: search, add, edit, and delete customers (a customer who still owns vehicles can't be deleted).
-  - Mechanics: each mechanic's count of active repairs.
+  - Mechanics: each mechanic's count of active repairs, and the repairs assigned to them.
 - **Customers** log in to a read-only view of their vehicles and repairs, showing status, estimate, and expected completion, with a details page for each repair. The API returns only their own records.
 
 ## Tech stack
@@ -71,6 +71,8 @@ This starts the API on http://localhost:3000 and the web app on http://localhost
 | Lint / format check | `npm run lint` / `npm run format:check` |
 
 The backend tests and the E2E tests start their own in-memory MongoDB (`mongodb-memory-server` downloads a MongoDB binary the first time). The E2E run starts a seeded test API on port 3101 and the web app on port 5174, so it never touches your development database.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, the format check, the frontend tests and build, the backend tests with coverage, and then the E2E tests on every pull request and every push to `master`.
 
 The E2E spec (`e2e/repair-status.spec.js`) covers both roles: the mechanic logs in, registers a vehicle, creates a work order, assigns it, and sets it to In Progress; the customer then logs in and sees that status, and can't reach another customer's repair.
 
