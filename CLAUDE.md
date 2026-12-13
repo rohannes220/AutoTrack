@@ -65,7 +65,7 @@ Hooks in `.claude/settings.json` (scripts in `.claude/hooks/`):
 
 - **PreToolUse** `block-env-edits.mjs`: blocks edits to any `.env*` file except `.env.example`.
 - **PostToolUse** `format-and-lint.mjs`: runs Prettier and `eslint --fix` on each edited file and reports remaining ESLint errors.
-- `run-tests-on-stop.mjs` (Stop hook, written but not enabled): runs `npm test` before Claude finishes and keeps it working while tests fail.
+- **Stop** `run-tests-on-stop.mjs`: runs `npm test` before Claude finishes and keeps it working while tests fail. Skipped when `CI` or `GITHUB_ACTIONS` is set.
 
 ## Architecture
 
