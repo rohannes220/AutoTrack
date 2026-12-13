@@ -3,13 +3,12 @@ import { env } from '../config/env.js';
 import { Mechanic } from '../models/Mechanic.js';
 import { Repair } from '../models/Repair.js';
 import { AppError } from '../utils/AppError.js';
-import { isObjectIdString } from '../utils/validate.js';
+import { checkTemporaryPassword, isObjectIdString } from '../utils/validate.js';
 import { ACTIVE_REPAIR_STATUSES } from './repairRules.js';
 
 const DUPLICATE_KEY = 11000;
 // Lower cost in tests keeps the suite fast; production uses a stronger cost factor.
 const BCRYPT_ROUNDS = env.nodeEnv === 'test' ? 4 : 12;
-const MIN_PASSWORD_LENGTH = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Lists mechanics by name with their number of active (Pending or In Progress) repairs.
@@ -50,16 +49,7 @@ const CHECKS = {
     }
     return email;
   },
-  temporaryPassword: (body) => {
-    const { temporaryPassword } = body;
-    if (typeof temporaryPassword !== 'string' || temporaryPassword.length < MIN_PASSWORD_LENGTH) {
-      throw new AppError(
-        `temporaryPassword is required and must be at least ${MIN_PASSWORD_LENGTH} characters`,
-        400,
-      );
-    }
-    return temporaryPassword;
-  },
+  temporaryPassword: (body) => checkTemporaryPassword(body.temporaryPassword),
 };
 
 // Validates and normalizes mechanic input against an allowlist: unknown keys (including
