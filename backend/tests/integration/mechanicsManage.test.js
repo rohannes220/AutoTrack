@@ -222,3 +222,13 @@ describe('DELETE /api/mechanics/:mechanicId', () => {
     expect(res.body).toEqual({ error: { message: 'Mechanic not found' } });
   });
 });
+
+describe('DELETE /api/mechanics/:mechanicId on your own account', () => {
+  it('refuses with 400 and keeps the account', async () => {
+    const res = await request(app).delete(`${MECHANICS_PATH}/${alex._id}`).set(authHeader(alex));
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/your own account/);
+    expect(await storedMechanic('alex.rivera@autotrack.test')).not.toBeNull();
+  });
+});
