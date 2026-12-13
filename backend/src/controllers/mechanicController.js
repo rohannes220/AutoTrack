@@ -1,6 +1,11 @@
 import { listMechanicsWithActiveRepairs } from '../services/mechanicService.js';
+import { listMechanicRepairs } from '../services/repairService.js';
 
 export async function list(req, res) {
   const mechanics = await listMechanicsWithActiveRepairs();
   res.json({ mechanics });
+}
+
+export async function repairs(req, res) {
+  res.json(await listMechanicRepairs(req.params.mechanicId));
 }

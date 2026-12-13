@@ -169,3 +169,20 @@ export async function getCustomerRepair(customerId, repairId) {
   }
   return toCustomerRepairResponse(repair);
 }
+
+// A mechanic's public details and every repair assigned to them, in all statuses (PRD US-07).
+export async function listMechanicRepairs(mechanicId) {
+  const mechanic = isObjectIdString(mechanicId)
+    ? await Mechanic.findById(mechanicId).select('name position')
+    : null;
+  if (!mechanic) {
+    throw new AppError('Mechanic not found', 404);
+  }
+  const repairs = await Repair.find({ mechanic: mechanic._id })
+    .sort({ repairNumber: 1 })
+    .populate(POPULATE);
+  return {
+    mechanic: summary(mechanic, ['name', 'position']),
+    repairs: repairs.map(toRepairResponse),
+  };
+}
