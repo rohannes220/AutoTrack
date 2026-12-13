@@ -32,9 +32,7 @@ Rules: configuration comes from environment variables (keys documented in `backe
 
 In place: `package-lock.json` is committed and CI installs with `npm ci`; CI runs `npm audit --omit=dev --audit-level=critical`.
 
-Open:
-
-- As of 2026-12-13, `npm audit` reports critical advisories in the `mongodb` driver that `mongoose` 8 depends on. The fix requires upgrading to `mongoose` 9 (a major version), so the CI audit step fails until that upgrade is done.
+Resolved: on 2026-12-13 `mongoose` was upgraded from 8 to 9 to pick up a `mongodb` driver without the critical advisories; `npm audit --omit=dev` now reports no vulnerabilities.
 
 Rules: add dependencies only when a user story needs them; review new packages before adding them; don't merge with a critical production advisory.
 
