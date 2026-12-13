@@ -148,11 +148,18 @@ export async function updateRepair(repairId, changes) {
 // query, so a repair completed at the same moment is never deleted. The status filter is a
 // server-built operator, so it is marked trusted to pass the global sanitizeFilter.
 export async function deleteRepair(repairId) {
+  if (!isObjectIdString(repairId)) {
+    throw new AppError('Invalid repair id', 400);
+  }
   const deleted = await Repair.findOneAndDelete({
     _id: repairId,
     status: mongoose.trusted({ $in: [...ACTIVE_REPAIR_STATUSES] }),
   });
   if (!deleted) {
+    // Nothing matched: either there is no such repair, or it is Completed.
+    if (!(await Repair.exists({ _id: repairId }))) {
+      throw new AppError('Repair not found', 404);
+    }
     throw new AppError('A completed repair cannot be deleted', 409);
   }
 }
