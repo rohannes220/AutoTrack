@@ -139,3 +139,33 @@ export async function updateRepair(repairId, changes) {
   }
   return toRepairResponse(await repair.populate(POPULATE));
 }
+
+// What a customer sees of their own repair: no internal notes and no customer block.
+function toCustomerRepairResponse(repair) {
+  // eslint-disable-next-line no-unused-vars
+  const { notes, customer, ...visible } = toRepairResponse(repair);
+  return visible;
+}
+
+// Customer-facing reads filter only on the authenticated customer's id, never on request input.
+export async function listCustomerRepairs(customerId) {
+  if (!isObjectIdString(customerId)) {
+    return [];
+  }
+  const repairs = await Repair.find({ customer: customerId })
+    .sort({ repairNumber: 1 })
+    .populate(POPULATE);
+  return repairs.map(toCustomerRepairResponse);
+}
+
+// Another customer's repair gets the same 404 as an unknown id, so ownership is not revealed.
+export async function getCustomerRepair(customerId, repairId) {
+  const repair =
+    isObjectIdString(customerId) && isObjectIdString(repairId)
+      ? await Repair.findOne({ _id: repairId, customer: customerId }).populate(POPULATE)
+      : null;
+  if (!repair) {
+    throw new AppError('Repair not found', 404);
+  }
+  return toCustomerRepairResponse(repair);
+}
