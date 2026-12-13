@@ -140,10 +140,11 @@ export async function updateMechanic(mechanicId, changes) {
 // repair history never points at a missing mechanic. `currentMechanicId` is the signed-in
 // mechanic, who cannot delete their own account.
 export async function deleteMechanic(mechanicId, currentMechanicId) {
-  if (mechanicId === currentMechanicId) {
+  const mechanic = await findMechanicOr404(mechanicId);
+  // Compare the stored id, not the URL text: ObjectId hex is case-insensitive.
+  if (mechanic._id.toString() === currentMechanicId) {
     throw new AppError('You cannot delete your own account', 400);
   }
-  const mechanic = await findMechanicOr404(mechanicId);
   if (await Repair.exists({ mechanic: mechanic._id })) {
     throw new AppError('This mechanic is assigned to repairs; reassign their repairs first', 409);
   }
