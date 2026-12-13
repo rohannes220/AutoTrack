@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../services/apiClient.js';
 import CustomerPortal from './CustomerPortal.jsx';
@@ -104,7 +104,7 @@ describe('My vehicles page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
 
     const sedan = screen.getByRole('region', { name: '2018 Toyota Corolla (CA 8ABC123)' });
-    expect(await within(sedan).findAllByText('Completed')).toHaveLength(2);
+    await waitFor(() => expect(within(sedan).getAllByText('Completed')).toHaveLength(2));
   });
 
   it('offers no way to change anything', async () => {
