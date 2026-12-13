@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { api } from '../services/apiClient.js';
 import { formatDate, vehicleLabel } from '../utils/format.js';
+import MechanicEditForm from './MechanicEditForm.jsx';
 import MechanicForm from './MechanicForm.jsx';
 import StatusBadge from './StatusBadge.jsx';
 
@@ -42,7 +43,7 @@ function AssignedRepairs({ mechanic, state }) {
   );
 }
 
-function MechanicCard({ mechanic, headingId }) {
+function MechanicCard({ mechanic, headingId, onEdit }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState({ repairs: null, error: '' });
 
@@ -75,6 +76,9 @@ function MechanicCard({ mechanic, headingId }) {
       >
         {open ? 'Hide repairs' : 'View repairs'}
       </button>
+      <button type="button" aria-label={`Edit ${mechanic.name}`} onClick={() => onEdit(mechanic)}>
+        Edit
+      </button>
       {open && <AssignedRepairs mechanic={mechanic} state={state} />}
     </article>
   );
@@ -87,6 +91,7 @@ export default function MechanicsTab() {
   const [mechanics, setMechanics] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +110,14 @@ export default function MechanicsTab() {
     setFormOpen(false);
   }
 
+  // The response has no active repair count, so keep the one already shown.
+  function handleSaved({ id: mechanicId, name, position }) {
+    setMechanics((list) =>
+      list.map((item) => (item.id === mechanicId ? { ...item, name, position } : item)),
+    );
+    setEditing(null);
+  }
+
   if (loadError) {
     return <p role="alert">{loadError}</p>;
   }
@@ -118,6 +131,14 @@ export default function MechanicsTab() {
         Add mechanic
       </button>
       {formOpen && <MechanicForm onCreated={handleCreated} onCancel={() => setFormOpen(false)} />}
+      {editing && (
+        <MechanicEditForm
+          key={editing.id}
+          mechanic={editing}
+          onSaved={handleSaved}
+          onCancel={() => setEditing(null)}
+        />
+      )}
 
       {mechanics.length === 0 ? (
         <p>No mechanics yet.</p>
@@ -125,7 +146,11 @@ export default function MechanicsTab() {
         <ul aria-label="Mechanics" className="mechanic-cards">
           {mechanics.map((mechanic) => (
             <li key={mechanic.id}>
-              <MechanicCard mechanic={mechanic} headingId={`${id}-${mechanic.id}`} />
+              <MechanicCard
+                mechanic={mechanic}
+                headingId={`${id}-${mechanic.id}`}
+                onEdit={setEditing}
+              />
             </li>
           ))}
         </ul>
