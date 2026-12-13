@@ -10,7 +10,8 @@ import { Repair } from '../models/Repair.js';
 import { Vehicle } from '../models/Vehicle.js';
 import { DEMO_LOGINS, buildSeedData } from './seedData.js';
 
-const BCRYPT_ROUNDS = env.nodeEnv === 'test' ? 4 : 10;
+// Same cost factor as customerService, so login timing is the same for every account.
+const BCRYPT_ROUNDS = env.nodeEnv === 'test' ? 4 : 12;
 
 async function hashAccounts(accounts) {
   return Promise.all(
