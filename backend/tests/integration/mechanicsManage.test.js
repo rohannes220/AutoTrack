@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../../src/app.js';
 import { connectTestDb, clearTestDb, closeTestDb } from '../helpers/testDb.js';
-import { authHeader, createMechanic } from '../helpers/fixtures.js';
+import { authHeader, createCustomer, createMechanic, createVehicle } from '../helpers/fixtures.js';
+import { insertRepair } from '../helpers/repairFixtures.js';
 
 // US-07: any logged-in mechanic can add, edit and delete mechanic accounts (PRD §12).
 const MECHANICS_PATH = '/api/mechanics';
@@ -162,6 +163,60 @@ describe('PATCH /api/mechanics/:mechanicId', () => {
     ['a malformed id', 'not-an-id'],
   ])('returns 404 for %s', async (_name, id) => {
     const res = await patch(id, { name: 'Nobody' });
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: { message: 'Mechanic not found' } });
+  });
+});
+
+describe('DELETE /api/mechanics/:mechanicId', () => {
+  const UNKNOWN_ID = '64b7f0c2a1b2c3d4e5f60718';
+  let casey;
+
+  beforeEach(async () => {
+    casey = await createMechanic({
+      name: 'Casey Brooks',
+      position: 'Apprentice',
+      email: 'casey.brooks@autotrack.test',
+    });
+  });
+
+  function remove(id, user = alex) {
+    return request(app).delete(`${MECHANICS_PATH}/${id}`).set(authHeader(user));
+  }
+
+  it('deletes a mechanic who is assigned to no repair', async () => {
+    const customer = await createCustomer();
+    const vehicle = await createVehicle(customer);
+    await insertRepair(vehicle, { mechanic: alex._id });
+    await insertRepair(vehicle, { mechanic: null });
+
+    const res = await remove(casey._id);
+
+    expect(res.status).toBe(204);
+    expect(await storedMechanic('casey.brooks@autotrack.test')).toBeNull();
+  });
+
+  it.each(['Pending', 'In Progress', 'Completed'])(
+    'refuses with 409 while the mechanic is assigned to a %s repair',
+    async (status) => {
+      const customer = await createCustomer();
+      const vehicle = await createVehicle(customer);
+      await insertRepair(vehicle, { mechanic: casey._id, status });
+
+      const res = await remove(casey._id);
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.message).toMatch(/reassign their repairs first/);
+      expect(await storedMechanic('casey.brooks@autotrack.test')).not.toBeNull();
+    },
+  );
+
+  it.each([
+    ['an unknown id', UNKNOWN_ID],
+    ['a malformed id', 'not-an-id'],
+  ])('returns 404 for %s', async (_name, id) => {
+    const res = await remove(id);
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { message: 'Mechanic not found' } });
