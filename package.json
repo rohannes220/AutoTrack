@@ -18,7 +18,8 @@
     "test": "npm test --workspaces",
     "test:backend": "npm test -w backend",
     "test:frontend": "npm test -w frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed": "npm run seed -w backend"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
