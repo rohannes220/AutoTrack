@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { Mechanic } from '../models/Mechanic.js';
 import { Repair } from '../models/Repair.js';
 import { AppError } from '../utils/AppError.js';
+import { isObjectIdString } from '../utils/validate.js';
 import { ACTIVE_REPAIR_STATUSES } from './repairRules.js';
 
 const DUPLICATE_KEY = 11000;
@@ -62,8 +63,9 @@ const CHECKS = {
 };
 
 // Validates and normalizes mechanic input against an allowlist: unknown keys (including
-// `role`, `passwordHash`, and `$` operators) are rejected with 400.
-function validateMechanicFields(body, allowed) {
+// `role`, `passwordHash`, and `$` operators) are rejected with 400. With `partial`, only the
+// supplied fields are checked, but at least one is required.
+function validateMechanicFields(body, allowed, { partial = false } = {}) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw new AppError('Request body must be an object', 400);
   }
@@ -73,7 +75,11 @@ function validateMechanicFields(body, allowed) {
   }
   const result = {};
   for (const field of allowed) {
+    if (partial && body[field] === undefined) continue;
     result[field] = CHECKS[field](body);
+  }
+  if (Object.keys(result).length === 0) {
+    throw new AppError('At least one mechanic field is required', 400);
   }
   return result;
 }
@@ -110,5 +116,22 @@ export async function createMechanic(input) {
   const mechanic = await withDuplicateEmailCheck(() =>
     Mechanic.create({ ...fields, passwordHash }),
   );
+  return toMechanicResponse(mechanic);
+}
+
+async function findMechanicOr404(mechanicId) {
+  const mechanic = isObjectIdString(mechanicId) ? await Mechanic.findById(mechanicId) : null;
+  if (!mechanic) {
+    throw new AppError('Mechanic not found', 404);
+  }
+  return mechanic;
+}
+
+// Edits a mechanic's name, position or email. The password and role cannot be changed here.
+export async function updateMechanic(mechanicId, changes) {
+  const fields = validateMechanicFields(changes, ['name', 'position', 'email'], { partial: true });
+  const mechanic = await findMechanicOr404(mechanicId);
+  mechanic.set(fields);
+  await withDuplicateEmailCheck(() => mechanic.save());
   return toMechanicResponse(mechanic);
 }
