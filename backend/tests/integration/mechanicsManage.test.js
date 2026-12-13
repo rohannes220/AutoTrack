@@ -86,3 +86,84 @@ describe('POST /api/mechanics', () => {
     expect(await storedMechanic('casey.brooks@autotrack.test')).toBeNull();
   });
 });
+
+describe('PATCH /api/mechanics/:mechanicId', () => {
+  const UNKNOWN_ID = '64b7f0c2a1b2c3d4e5f60718';
+  let casey;
+
+  beforeEach(async () => {
+    casey = await createMechanic({
+      name: 'Casey Brooks',
+      position: 'Apprentice',
+      email: 'casey.brooks@autotrack.test',
+    });
+  });
+
+  function patch(id, body, user = alex) {
+    return request(app).patch(`${MECHANICS_PATH}/${id}`).set(authHeader(user)).send(body);
+  }
+
+  it("updates another mechanic's name, position and email", async () => {
+    const res = await patch(casey._id, {
+      name: 'Casey Brooks-Lane',
+      position: 'Technician',
+      email: 'Casey.Lane@AutoTrack.test',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.mechanic).toEqual({
+      id: casey._id.toString(),
+      name: 'Casey Brooks-Lane',
+      position: 'Technician',
+      email: 'casey.lane@autotrack.test',
+    });
+    const stored = await storedMechanic('casey.lane@autotrack.test');
+    expect(stored.position).toBe('Technician');
+    expect(stored.passwordHash).toBe(casey.passwordHash);
+  });
+
+  it('changes only the fields supplied', async () => {
+    const res = await patch(casey._id, { position: 'Technician' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.mechanic).toMatchObject({
+      name: 'Casey Brooks',
+      position: 'Technician',
+      email: 'casey.brooks@autotrack.test',
+    });
+  });
+
+  it('rejects an email another mechanic already uses with 409', async () => {
+    const res = await patch(casey._id, { email: 'alex.rivera@autotrack.test' });
+
+    expect(res.status).toBe(409);
+    expect((await storedMechanic('casey.brooks@autotrack.test')).name).toBe('Casey Brooks');
+  });
+
+  it.each([
+    ['an unknown field', { nickname: 'C' }],
+    ['a role change', { role: 'customer' }],
+    ['a passwordHash change', { passwordHash: 'x' }],
+    ['a temporaryPassword', { temporaryPassword: 'new-password-1' }],
+    ['an operator key', { $set: { name: 'x' } }],
+    ['a blank name', { name: '' }],
+    ['an invalid email', { email: 'nope' }],
+    ['an empty body', {}],
+  ])('rejects %s with 400', async (_name, body) => {
+    const res = await patch(casey._id, body);
+
+    expect(res.status).toBe(400);
+    const stored = await storedMechanic('casey.brooks@autotrack.test');
+    expect(stored).toMatchObject({ name: 'Casey Brooks', role: 'mechanic' });
+  });
+
+  it.each([
+    ['an unknown id', UNKNOWN_ID],
+    ['a malformed id', 'not-an-id'],
+  ])('returns 404 for %s', async (_name, id) => {
+    const res = await patch(id, { name: 'Nobody' });
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: { message: 'Mechanic not found' } });
+  });
+});
