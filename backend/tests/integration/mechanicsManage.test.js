@@ -241,3 +241,46 @@ describe('DELETE /api/mechanics/:mechanicId on your own account', () => {
     expect(await storedMechanic('alex.rivera@autotrack.test')).not.toBeNull();
   });
 });
+
+describe('access to mechanic account management', () => {
+  const ROUTES = [
+    ['POST', () => request(app).post(MECHANICS_PATH).send(NEW_MECHANIC)],
+    ['PATCH', () => request(app).patch(`${MECHANICS_PATH}/${alex._id}`).send({ name: 'X' })],
+    ['DELETE', () => request(app).delete(`${MECHANICS_PATH}/${alex._id}`)],
+  ];
+
+  it.each(ROUTES)('%s returns 403 for a customer and changes nothing', async (_method, send) => {
+    const customer = await createCustomer();
+
+    const res = await send().set(authHeader(customer));
+
+    expect(res.status).toBe(403);
+    expect(await storedMechanic('alex.rivera@autotrack.test')).toMatchObject({
+      name: 'Alex Rivera',
+    });
+    expect(await storedMechanic('casey.brooks@autotrack.test')).toBeNull();
+  });
+
+  it.each(ROUTES)('%s returns 401 without a token', async (_method, send) => {
+    const res = await send();
+
+    expect(res.status).toBe(401);
+    expect(await storedMechanic('alex.rivera@autotrack.test')).not.toBeNull();
+  });
+
+  it('never returns passwordHash from create or edit', async () => {
+    const created = await request(app)
+      .post(MECHANICS_PATH)
+      .set(authHeader(alex))
+      .send(NEW_MECHANIC);
+    const edited = await request(app)
+      .patch(`${MECHANICS_PATH}/${created.body.mechanic.id}`)
+      .set(authHeader(alex))
+      .send({ position: 'Technician' });
+
+    for (const res of [created, edited]) {
+      expect(res.status).toBeLessThan(300);
+      expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|\$2[aby]\$|temporary-pass/);
+    }
+  });
+});
