@@ -231,4 +231,13 @@ describe('DELETE /api/mechanics/:mechanicId on your own account', () => {
     expect(res.body.error.message).toMatch(/your own account/);
     expect(await storedMechanic('alex.rivera@autotrack.test')).not.toBeNull();
   });
+
+  it('refuses even when the id is written in uppercase', async () => {
+    const res = await request(app)
+      .delete(`${MECHANICS_PATH}/${alex._id.toString().toUpperCase()}`)
+      .set(authHeader(alex));
+
+    expect(res.status).toBe(400);
+    expect(await storedMechanic('alex.rivera@autotrack.test')).not.toBeNull();
+  });
 });
