@@ -6,7 +6,11 @@ import { Vehicle } from '../models/Vehicle.js';
 import { AppError } from '../utils/AppError.js';
 import { isObjectIdString } from '../utils/validate.js';
 import { validateRepairCreate, validateRepairUpdate } from '../utils/validateRepair.js';
-import { REPAIR_STATUSES, assertRepairChangeAllowed } from './repairRules.js';
+import {
+  ACTIVE_REPAIR_STATUSES,
+  REPAIR_STATUSES,
+  assertRepairChangeAllowed,
+} from './repairRules.js';
 
 // Only these fields of related documents are returned; never emails or password hashes.
 const POPULATE = [
@@ -140,9 +144,17 @@ export async function updateRepair(repairId, changes) {
   return toRepairResponse(await repair.populate(POPULATE));
 }
 
-// Deletes a repair (PRD US-05).
+// Deletes a repair that is not Completed (PRD US-05). The status check and the delete are one
+// query, so a repair completed at the same moment is never deleted. The status filter is a
+// server-built operator, so it is marked trusted to pass the global sanitizeFilter.
 export async function deleteRepair(repairId) {
-  await Repair.findByIdAndDelete(repairId);
+  const deleted = await Repair.findOneAndDelete({
+    _id: repairId,
+    status: mongoose.trusted({ $in: [...ACTIVE_REPAIR_STATUSES] }),
+  });
+  if (!deleted) {
+    throw new AppError('A completed repair cannot be deleted', 409);
+  }
 }
 
 // What a customer sees of their own repair: no internal notes and no customer block.
