@@ -122,6 +122,14 @@ describe('new api calls', () => {
       [],
     ],
     [
+      'listMechanicRepairs',
+      () => api.listMechanicRepairs('m/1'),
+      'GET',
+      '/api/mechanics/m%2F1/repairs',
+      { mechanic: { id: 'm1' }, repairs: [] },
+      { mechanic: { id: 'm1' }, repairs: [] },
+    ],
+    [
       'updateCustomer',
       () => api.updateCustomer('c1', { phone: '1' }),
       'PATCH',
