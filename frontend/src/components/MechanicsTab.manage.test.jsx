@@ -177,3 +177,58 @@ describe('editing a mechanic', () => {
     expect(api.updateMechanic).not.toHaveBeenCalled();
   });
 });
+
+describe('deleting a mechanic', () => {
+  async function askToDelete(name) {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: `Delete ${name}` }));
+    return screen.findByRole('alertdialog', { name: `Delete mechanic ${name}?` });
+  }
+
+  it('asks for confirmation first and does not delete on the Delete click alone', async () => {
+    const dialog = await askToDelete('Alex Rivera');
+
+    expect(dialog).toHaveTextContent("Delete mechanic Alex Rivera? This can't be undone.");
+    expect(within(dialog).getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(api.deleteMechanic).not.toHaveBeenCalled();
+  });
+
+  it('deletes on Confirm and removes the card', async () => {
+    api.deleteMechanic.mockResolvedValue(undefined);
+    const dialog = await askToDelete('Casey Brooks');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => expect(api.deleteMechanic).toHaveBeenCalledWith('m2'));
+    await waitFor(() =>
+      expect(screen.queryByRole('article', { name: 'Casey Brooks' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('article', { name: 'Alex Rivera' })).toBeInTheDocument();
+  });
+
+  it('changes nothing on Cancel', async () => {
+    const dialog = await askToDelete('Casey Brooks');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(api.deleteMechanic).not.toHaveBeenCalled();
+    expect(screen.getByRole('article', { name: 'Casey Brooks' })).toBeInTheDocument();
+  });
+
+  it("shows the server's message and keeps the card when the delete is refused", async () => {
+    api.deleteMechanic.mockRejectedValue(
+      new Error('This mechanic is assigned to repairs; reassign their repairs first'),
+    );
+    const dialog = await askToDelete('Alex Rivera');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+
+    const card = screen.getByRole('article', { name: 'Alex Rivera' });
+    expect(await within(card).findByRole('alert')).toHaveTextContent(
+      'reassign their repairs first',
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
