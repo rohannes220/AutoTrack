@@ -1,5 +1,6 @@
 import {
   createMechanic,
+  deleteMechanic,
   listMechanicsWithActiveRepairs,
   updateMechanic,
 } from '../services/mechanicService.js';
@@ -22,4 +23,9 @@ export async function create(req, res) {
 export async function update(req, res) {
   const mechanic = await updateMechanic(req.params.mechanicId, req.body);
   res.json({ mechanic });
+}
+
+export async function remove(req, res) {
+  await deleteMechanic(req.params.mechanicId);
+  res.status(204).end();
 }

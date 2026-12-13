@@ -135,3 +135,13 @@ export async function updateMechanic(mechanicId, changes) {
   await withDuplicateEmailCheck(() => mechanic.save());
   return toMechanicResponse(mechanic);
 }
+
+// Deletes a mechanic. A mechanic assigned to any repair, in any status, is kept (409), so
+// repair history never points at a missing mechanic.
+export async function deleteMechanic(mechanicId) {
+  const mechanic = await findMechanicOr404(mechanicId);
+  if (await Repair.exists({ mechanic: mechanic._id })) {
+    throw new AppError('This mechanic is assigned to repairs; reassign their repairs first', 409);
+  }
+  await mechanic.deleteOne();
+}
