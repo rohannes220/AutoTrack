@@ -37,3 +37,12 @@ Prompt: "Update CLAUDE.md: the §12 admin-role question is resolved ... Security
 - **Deviation:** the check is a separate middleware instead of living inside `requireAuth`. Patrick's unit test `tests/unit/requireAuth.test.js` expects `requireAuth` to accept a valid token for an id with no account and no database; changing that test to fit the code is against CLAUDE.md. The API behavior is what was asked for.
 - A token with an unknown role (for example `admin`) now gets 401 instead of 403.
 - The git index write timeout happened once more; the retry succeeded.
+
+## Follow-up prompt: security review and temporaryPassword maximum
+
+- Added the `security-reviewer` subagent (`.claude/agents/security-reviewer.md`) and saved its review of this branch to `docs/sessions/2026-12-13-security-review.md` (CHANGES REQUESTED for a pre-existing `mongodb`/`mongoose` critical advisory; two Low findings). Its line numbers were checked and corrected in a verification section.
+- Prompt: "Yes, add the temporaryPassword maximum (72 bytes) test-first on this branch, for both mechanics and customers. Red commit, then green."
+- Red: `backend/tests/integration/temporaryPasswordLength.test.js` (mechanic create, customer create, customer password reset; 73 ASCII bytes and 37 two-byte characters rejected, exactly 72 bytes accepted), 6 failing. New file, so neither partner's existing tests were touched.
+- A 1 MB password case was dropped before the red commit: it already gets 413 from Express's JSON body limit before validation runs.
+- Green: `checkTemporaryPassword` in `utils/validate.js` (at least 8 characters, at most 72 UTF-8 bytes), used by both `customerService` and `mechanicService`. Backend 354 tests and E2E 3 pass, and lint is clean.
+- Still open: the `mongoose` upgrade for the critical `mongodb` advisories (breaking change, separate branch).
