@@ -75,8 +75,9 @@ test.describe.serial('repair status flows from mechanic to customer', () => {
 
     await repairRow.getByRole('button', { name: `View details for ${repairNumber}` }).click();
     await expect(page.getByRole('heading', { name: `Repair ${repairNumber}` })).toBeVisible();
-    await expect(page.getByRole('definition', { name: 'Status' })).toHaveText('In Progress');
-    await expect(page.getByRole('definition', { name: 'Mechanic' })).toHaveText('Alex Rivera');
+    // Playwright follows ARIA and gives <dd> no accessible name, so find each value by its label.
+    await expect(page.getByLabel('Status', { exact: true })).toHaveText('In Progress');
+    await expect(page.getByLabel('Mechanic', { exact: true })).toHaveText('Alex Rivera');
 
     // Read-only: no editing controls anywhere in the customer view.
     await expect(page.getByRole('combobox')).toHaveCount(0);
