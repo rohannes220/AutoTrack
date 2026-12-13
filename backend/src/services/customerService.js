@@ -131,8 +131,9 @@ export async function listCustomers(query = {}) {
   return customers.map(toCustomerResponse);
 }
 
-async function findCustomerOr404(customerId) {
-  const customer = isObjectIdString(customerId) ? await Customer.findById(customerId) : null;
+async function findCustomerOr404(customerId, { withPasswordHash = false } = {}) {
+  const query = isObjectIdString(customerId) ? Customer.findById(customerId) : null;
+  const customer = query && (await (withPasswordHash ? query.select('+passwordHash') : query));
   if (!customer) {
     throw new AppError(NOT_FOUND, 404);
   }
@@ -149,7 +150,10 @@ export async function getCustomer(customerId) {
 // Edits name, email or phone. A new temporaryPassword replaces the stored hash.
 export async function updateCustomer(customerId, changes) {
   const { temporaryPassword, ...fields } = validateCustomerFields(changes, { partial: true });
-  const customer = await findCustomerOr404(customerId);
+  // The hash is loaded only when it is about to be replaced; it is never returned.
+  const customer = await findCustomerOr404(customerId, {
+    withPasswordHash: temporaryPassword !== undefined,
+  });
   customer.set(fields);
   if (temporaryPassword !== undefined) {
     customer.passwordHash = await bcrypt.hash(temporaryPassword, BCRYPT_ROUNDS);
