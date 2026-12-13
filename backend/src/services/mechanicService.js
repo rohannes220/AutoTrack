@@ -137,8 +137,12 @@ export async function updateMechanic(mechanicId, changes) {
 }
 
 // Deletes a mechanic. A mechanic assigned to any repair, in any status, is kept (409), so
-// repair history never points at a missing mechanic.
-export async function deleteMechanic(mechanicId) {
+// repair history never points at a missing mechanic. `currentMechanicId` is the signed-in
+// mechanic, who cannot delete their own account.
+export async function deleteMechanic(mechanicId, currentMechanicId) {
+  if (mechanicId === currentMechanicId) {
+    throw new AppError('You cannot delete your own account', 400);
+  }
   const mechanic = await findMechanicOr404(mechanicId);
   if (await Repair.exists({ mechanic: mechanic._id })) {
     throw new AppError('This mechanic is assigned to repairs; reassign their repairs first', 409);

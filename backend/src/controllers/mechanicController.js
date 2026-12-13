@@ -26,6 +26,6 @@ export async function update(req, res) {
 }
 
 export async function remove(req, res) {
-  await deleteMechanic(req.params.mechanicId);
+  await deleteMechanic(req.params.mechanicId, req.user.id);
   res.status(204).end();
 }
