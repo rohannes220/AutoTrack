@@ -474,4 +474,27 @@ describe('DELETE /api/repairs/:repairId', () => {
     expect(res.body).toEqual({ error: { message: 'A completed repair cannot be deleted' } });
     expect(await findStored(repair)).not.toBeNull();
   });
+
+  it('rejects a request without a token with 401 and keeps the repair', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await request(app).delete(`${REPAIRS_PATH}/${repair._id}`);
+
+    expect(res.status).toBe(401);
+    expect(await findStored(repair)).not.toBeNull();
+  });
+
+  it("rejects a customer token with 403 for their own and another customer's repair", async () => {
+    const other = await createCustomer({ name: 'Sam Patel', email: 'sam.patel@example.test' });
+    const otherVehicle = await createVehicle(other, { licensePlate: 'XYZ789' });
+    const own = await insertRepair(vehicle);
+    const othersRepair = await insertRepair(otherVehicle);
+
+    for (const repair of [own, othersRepair]) {
+      const res = await deleteRepair(repair._id, customer);
+
+      expect(res.status).toBe(403);
+      expect(await findStored(repair)).not.toBeNull();
+    }
+  });
 });
