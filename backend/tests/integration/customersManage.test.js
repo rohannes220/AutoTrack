@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app.js';
 import { connectTestDb, clearTestDb, closeTestDb } from '../helpers/testDb.js';
 import { authHeader, createCustomer, createMechanic, createVehicle } from '../helpers/fixtures.js';
+import { insertRepair } from '../helpers/repairFixtures.js';
 
 // US-03: a mechanic can search, view, edit and delete customer records. Customers cannot.
 const CUSTOMERS_PATH = '/api/customers';
@@ -195,6 +196,25 @@ describe('DELETE /api/customers/:customerId', () => {
     expect(res.status).toBe(409);
     const stored = await mongoose.connection.collection('customers').findOne({ _id: jordan._id });
     expect(stored).not.toBeNull();
+  });
+
+  // Found in review of PR #11: relinking a customer's vehicle to someone else left the old
+  // repairs pointing at the customer, so deleting them orphaned those repairs.
+  it('refuses to delete a customer who still has repairs after their vehicle was relinked, with 409', async () => {
+    const vehicle = await createVehicle(jordan);
+    const repair = await insertRepair(vehicle);
+    await mongoose.connection
+      .collection('vehicles')
+      .updateOne({ _id: vehicle._id }, { $set: { owner: sam._id } });
+
+    const res = await request(app).delete(customerPath(jordan)).set(authHeader(mechanic));
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toMatch(/repair/i);
+    const stored = await mongoose.connection.collection('customers').findOne({ _id: jordan._id });
+    expect(stored).not.toBeNull();
+    const kept = await mongoose.connection.collection('repairs').findOne({ _id: repair._id });
+    expect(kept.customer).toEqual(jordan._id);
   });
 
   it('returns 404 for an unknown customer', async () => {
