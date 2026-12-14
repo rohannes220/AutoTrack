@@ -445,3 +445,70 @@ describe('PATCH /api/repairs/:repairId', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('DELETE /api/repairs/:repairId', () => {
+  function deleteRepair(repairId, user = mechanic) {
+    return request(app).delete(`${REPAIRS_PATH}/${repairId}`).set(authHeader(user));
+  }
+
+  function findStored(repair) {
+    return mongoose.connection.collection('repairs').findOne({ _id: repair._id });
+  }
+
+  it.each([['Pending'], ['In Progress']])('deletes a %s repair and returns 204', async (status) => {
+    const repair = await insertRepair(vehicle, { status, mechanic: mechanic._id });
+
+    const res = await deleteRepair(repair._id);
+
+    expect(res.status).toBe(204);
+    expect(res.body).toEqual({});
+    expect(await findStored(repair)).toBeNull();
+  });
+
+  it('refuses to delete a Completed repair with 409 and keeps it', async () => {
+    const repair = await insertRepair(vehicle, { status: 'Completed', mechanic: mechanic._id });
+
+    const res = await deleteRepair(repair._id);
+
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ error: { message: 'A completed repair cannot be deleted' } });
+    expect(await findStored(repair)).not.toBeNull();
+  });
+
+  it('rejects a request without a token with 401 and keeps the repair', async () => {
+    const repair = await insertRepair(vehicle);
+
+    const res = await request(app).delete(`${REPAIRS_PATH}/${repair._id}`);
+
+    expect(res.status).toBe(401);
+    expect(await findStored(repair)).not.toBeNull();
+  });
+
+  it("rejects a customer token with 403 for their own and another customer's repair", async () => {
+    const other = await createCustomer({ name: 'Sam Patel', email: 'sam.patel@example.test' });
+    const otherVehicle = await createVehicle(other, { licensePlate: 'XYZ789' });
+    const own = await insertRepair(vehicle);
+    const othersRepair = await insertRepair(otherVehicle);
+
+    for (const repair of [own, othersRepair]) {
+      const res = await deleteRepair(repair._id, customer);
+
+      expect(res.status).toBe(403);
+      expect(await findStored(repair)).not.toBeNull();
+    }
+  });
+
+  it('returns 404 for an unknown repair id', async () => {
+    const res = await deleteRepair(UNKNOWN_ID);
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: { message: 'Repair not found' } });
+  });
+
+  it('returns 400 for a malformed repair id', async () => {
+    const res = await deleteRepair('not-an-id');
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: { message: 'Invalid repair id' } });
+  });
+});

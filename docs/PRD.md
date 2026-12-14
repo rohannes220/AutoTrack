@@ -80,6 +80,11 @@ As a mechanic, I want to create and update repair jobs so that the shop can trac
 - Completed is final: a Completed repair cannot be changed.
 - A mechanic can update the assigned mechanic, category, description, estimated cost, dates, optional notes, and status.
 - Repair status is stored on the repair, not on the customer or vehicle.
+- A mechanic can delete a Pending or In Progress repair.
+- A Completed repair cannot be deleted (409), because Completed is final.
+- Customers and anonymous users cannot delete repairs (403/401).
+- Deleting a repair that doesn't exist returns 404.
+- In the Repairs tab, each non-completed repair has a Delete button. Clicking it shows a confirmation ("Delete work order WO-0001? This can't be undone.") with Confirm and Cancel. Only Confirm deletes; Cancel changes nothing.
 
 #### US-06 — View own repairs
 
@@ -158,6 +163,7 @@ These are planned endpoints. All customer data access must be scoped on the serv
 | GET | `/api/repairs` | List repairs, optionally filtered by status | Mechanic |
 | POST | `/api/repairs` | Create a repair | Mechanic |
 | PATCH | `/api/repairs/:repairId` | Update a repair | Mechanic |
+| DELETE | `/api/repairs/:repairId` | Delete a Pending or In Progress repair (409 if Completed) | Mechanic |
 | GET | `/api/me/repairs` | View the authenticated customer's repairs; server filters by own customer ID | Customer (own data only) |
 | GET | `/api/me/repairs/:repairId` | View one of the authenticated customer's repairs; server verifies ownership | Customer (own data only) |
 | GET | `/api/mechanics` | List mechanics with each one's count of active (Pending or In Progress) repairs | Mechanic |

@@ -94,6 +94,9 @@ export const api = {
         body: changes,
       })
     ).repair,
+  deleteRepair: async (id) => {
+    await apiRequest(`/api/repairs/${encode(id)}`, { method: 'DELETE' });
+  },
   listVehicles: async () => (await apiRequest('/api/vehicles')).vehicles,
   createVehicle: async (fields) =>
     (await apiRequest('/api/vehicles', { method: 'POST', body: fields })).vehicle,
