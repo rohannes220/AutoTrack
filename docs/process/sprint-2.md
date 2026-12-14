@@ -34,18 +34,25 @@ _Check this table against what you actually agreed in the meeting and correct it
 | Blog post, video, showcase form | Both | To do |
 | Reflections | Each | To do |
 
-## Retrospective (Tue 12/15)
+## Retrospective
 
-_To fill in together after submission._
+_Written Mon 12/14, mid-sprint; we'll add final notes after submitting on Tue 12/15._
 
-**What went well**
+**What went well (so far)**
 
--
+- CI on every PR worked: the Playwright run caught a broken locator in the E2E test before anything was merged, and it was fixed in one commit.
+- We worked in parallel: Rohan built US-05, US-07 and the CI security stages in separate worktrees while Patrick handled integration, the database and deployment.
+- The security-reviewer agent earned its place: its review of US-07 led to a real fix (limiting temporary passwords to bcrypt's 72 bytes) and flagged critical advisories in the MongoDB driver, which the Mongoose 9 upgrade then cleared.
+- The production database is set up on MongoDB Atlas and seeded, with backend coverage at 95% of lines.
 
-**What didn't go well**
+**What didn't go well (so far)**
 
--
+- We duplicated work: both of us enabled the Stop hook, wrote OWASP and Definition-of-Done notes, and created a security-reviewer agent, because the split from the planning meeting wasn't specific enough.
+- Our PRs are still unmerged on the second-to-last day, so `master` and production lag behind the work.
+- Deployment was slowed by setup issues: Vercel can only see a personal account's repo for its owner, and Node on Windows could not resolve Atlas's `mongodb+srv://` address.
 
 **What we'd do differently next time**
 
--
+- Keep the repo in a GitHub organization so both of us can connect services like Vercel.
+- Turn each planned item into an issue with one owner before starting, so nobody picks up the same task.
+- Merge to `master` at least daily, so integration never piles up at the end.

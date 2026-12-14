@@ -29,25 +29,21 @@ Data model agreed in the meeting: Work order (repair number `WO-0001`, work type
 
 ## Retrospective
 
-_To fill in together (a few lines each). Keep it honest; graders read this against the commit history._
-
 **What went well**
 
-- _(Rohan)_
-- _(Patrick)_
+- We kept strict TDD: every feature in the sprint has a failing-test commit before its implementation, and the mechanic dashboard (repairs, status rules, vehicles, customers and mechanics tabs) landed with tests in one session on 12/9.
+- Agreeing the data model in the planning meeting meant the backend and frontend fit together without rework when we integrated.
+- The Claude Code setup paid off: the format/lint and `.env` hooks ran on every edit, and planning in Plan mode before coding caught gaps in the PRD early.
 
 **What didn't go well**
 
-- _(Rohan)_
-- _(Patrick)_
+- Patrick's customer-side items (skills, seed, customer CRUD and repair view, customer frontend) slipped past the end of the sprint and were finished a day late, on 12/13. Work order delete and mechanic CRUD also carried over.
+- We built branches on top of unmerged branches and merged nothing to `master` during the sprint, so integration on 12/13 was much bigger than planned.
+- Our plan items had no GitHub Issues or acceptance criteria, which made "done" harder to check.
+- We treated deployment as optional ("if the course requires it"); the Project 3 spec requires it, so it became urgent in Sprint 2.
 
 **What we'll change in Sprint 2**
 
-- _(agreed action)_
-- _(agreed action)_
-
-Points you may want to discuss (observed in the repo, not yet agreed):
-
-- Branches stacked on unmerged branches (`feature/mechanic-dashboard` on `feature/us02-rbac-vehicles`), so `master` stayed behind and integration was larger than planned.
-- Plan items without issue numbers made it hard to track what "done" meant; Sprint 2 should use GitHub Issues with acceptance criteria.
-- Deployment was planned as "if the course requires it", but the Project 3 spec requires it; it moved to the top of Sprint 2.
+- Merge in a fixed order and early, one PR per feature with a partner review, instead of stacking branches.
+- Check our work against the Project 3 requirements, not only the user stories, and put deployment first.
+- Let CI run the full suite, including Playwright, on every PR so integration problems show up before merging.
