@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @docs/PRD.md
 @README.md
+@docs/security.md
+@docs/definition-of-done.md
 
 Each developer may keep personal, untracked notes in `CLAUDE.local.md`.
 
@@ -37,6 +39,7 @@ The repo is an npm workspaces monorepo: a root `package.json` with `"workspaces"
 | Add a dependency | `npm install <pkg> -w backend` (or `-w frontend`) |
 | Development | `npm run dev` |
 | Lint | `npm run lint` |
+| Type check (backend/src, checkJs) | `npm run typecheck` |
 | Format | `npm run format` |
 | Backend tests | `npm test` |
 | Single backend test file | `npm test -w backend -- tests/unit/<name>.test.js` |
@@ -62,7 +65,7 @@ Hooks in `.claude/settings.json` (scripts in `.claude/hooks/`):
 
 - **PreToolUse** `block-env-edits.mjs`: blocks edits to any `.env*` file except `.env.example`.
 - **PostToolUse** `format-and-lint.mjs`: runs Prettier and `eslint --fix` on each edited file and reports remaining ESLint errors.
-- `run-tests-on-stop.mjs` (Stop hook, written but not enabled): runs `npm test` before Claude finishes and keeps it working while tests fail.
+- **Stop** `run-tests-on-stop.mjs`: runs `npm test` before Claude finishes and keeps it working while tests fail. Skipped when `CI` or `GITHUB_ACTIONS` is set.
 
 ## Architecture
 

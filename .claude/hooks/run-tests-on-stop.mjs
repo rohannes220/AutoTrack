@@ -1,9 +1,12 @@
 // Stop hook: run `npm test` before Claude finishes. If tests fail, exit 2 with the tail
 // of the output so Claude keeps working. When stop_hook_active is true, Claude is already
-// continuing because of this hook, so exit 0 to avoid an infinite loop.
+// continuing because of this hook, so exit 0 to avoid an infinite loop. In CI (for example
+// the Claude review job) the workflow runs the tests itself, so skip.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
+
+if (process.env.CI || process.env.GITHUB_ACTIONS) process.exit(0);
 
 const TAIL_LINES = 60;
 

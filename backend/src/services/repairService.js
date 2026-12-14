@@ -49,7 +49,7 @@ async function nextRepairNumber() {
   const counter = await Counter.findOneAndUpdate(
     { _id: 'repairNumber' },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   );
   return `WO-${String(counter.seq).padStart(4, '0')}`;
 }
