@@ -52,7 +52,7 @@ As a mechanic, I want to create, edit, view, and search customer records so that
 - A customer can own multiple vehicles.
 - A mechanic can edit and view a customer record.
 - A mechanic can search customer records by part of the name, email, or phone.
-- A mechanic can delete a customer who owns no vehicles; a customer who still owns vehicles cannot be deleted until the vehicles are relinked.
+- A mechanic can delete a customer who owns no vehicles and has no repair records. A customer who still owns vehicles cannot be deleted until the vehicles are relinked, and a customer with repair records (including repairs on a vehicle since relinked to someone else) cannot be deleted.
 - Customers cannot create or edit customer records.
 
 ### Vehicles
@@ -149,7 +149,7 @@ These are planned endpoints. All customer data access must be scoped on the serv
 | POST | `/api/customers` | Create a customer and customer account | Mechanic |
 | GET | `/api/customers/:customerId` | View a customer and the vehicles they own | Mechanic |
 | PATCH | `/api/customers/:customerId` | Edit a customer; a new `temporaryPassword` resets the password | Mechanic |
-| DELETE | `/api/customers/:customerId` | Delete a customer who owns no vehicles (409 otherwise) | Mechanic |
+| DELETE | `/api/customers/:customerId` | Delete a customer who owns no vehicles and has no repairs (409 otherwise) | Mechanic |
 | GET | `/api/vehicles` | List vehicles | Mechanic |
 | POST | `/api/vehicles` | Create a vehicle and link it to a customer | Mechanic |
 | PATCH | `/api/vehicles/:vehicleId` | Edit a vehicle or its customer link | Mechanic |
