@@ -100,6 +100,8 @@ export const api = {
   listVehicles: async () => (await apiRequest('/api/vehicles')).vehicles,
   createVehicle: async (fields) =>
     (await apiRequest('/api/vehicles', { method: 'POST', body: fields })).vehicle,
+  updateVehicle: async (id, changes) =>
+    (await apiRequest(`/api/vehicles/${encode(id)}`, { method: 'PATCH', body: changes })).vehicle,
   listCustomers: async (search) => {
     const query = search?.trim() ? `?search=${encode(search.trim())}` : '';
     return (await apiRequest(`/api/customers${query}`)).customers;
