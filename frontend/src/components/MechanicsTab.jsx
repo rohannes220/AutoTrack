@@ -15,31 +15,33 @@ function AssignedRepairs({ mechanic, state }) {
   if (!state.repairs) return <p>Loading repairs…</p>;
   if (state.repairs.length === 0) return <p>No repairs assigned.</p>;
   return (
-    <table>
-      <caption>Repairs assigned to {mechanic.name}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Repair #</th>
-          <th scope="col">Vehicle</th>
-          <th scope="col">Customer</th>
-          <th scope="col">Expected</th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {state.repairs.map((repair) => (
-          <tr key={repair.id}>
-            <td>{repair.repairNumber}</td>
-            <td>{vehicleLabel(repair.vehicle)}</td>
-            <td>{repair.customer?.name}</td>
-            <td>{formatDate(repair.expectedCompletionDate)}</td>
-            <td>
-              <StatusBadge status={repair.status} />
-            </td>
+    <div className="table-card">
+      <table>
+        <caption>Repairs assigned to {mechanic.name}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Repair #</th>
+            <th scope="col">Vehicle</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Expected</th>
+            <th scope="col">Status</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {state.repairs.map((repair) => (
+            <tr key={repair.id}>
+              <td className="nowrap">{repair.repairNumber}</td>
+              <td>{vehicleLabel(repair.vehicle)}</td>
+              <td>{repair.customer?.name}</td>
+              <td className="nowrap">{formatDate(repair.expectedCompletionDate)}</td>
+              <td>
+                <StatusBadge status={repair.status} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -51,7 +53,7 @@ function DeleteConfirmation({ mechanic, busy, onConfirm, onCancel }) {
       <p>
         <span id={questionId}>Delete mechanic {mechanic.name}?</span> This can&apos;t be undone.
       </p>
-      <button type="button" disabled={busy} onClick={onConfirm}>
+      <button type="button" className="btn-danger" disabled={busy} onClick={onConfirm}>
         Confirm
       </button>
       <button type="button" disabled={busy} onClick={onCancel}>
@@ -100,8 +102,10 @@ function MechanicCard({ mechanic, headingId, onEdit, onDeleted }) {
   return (
     <article aria-labelledby={headingId} className="mechanic-card">
       <h3 id={headingId}>{mechanic.name}</h3>
-      <p>{mechanic.position}</p>
-      <p>{activeLabel(mechanic.activeRepairs)}</p>
+      <p className="position">{mechanic.position}</p>
+      <p className={mechanic.activeRepairs === 0 ? 'count-pill count-pill-zero' : 'count-pill'}>
+        {activeLabel(mechanic.activeRepairs)}
+      </p>
       <button
         type="button"
         aria-expanded={open}
@@ -115,6 +119,7 @@ function MechanicCard({ mechanic, headingId, onEdit, onDeleted }) {
       </button>
       <button
         type="button"
+        className="btn-danger"
         aria-label={`Delete ${mechanic.name}`}
         disabled={confirming}
         onClick={() => {
@@ -186,7 +191,12 @@ export default function MechanicsTab() {
 
   return (
     <div className="mechanics-tab">
-      <button type="button" aria-expanded={formOpen} onClick={() => setFormOpen((open) => !open)}>
+      <button
+        type="button"
+        className="btn-primary"
+        aria-expanded={formOpen}
+        onClick={() => setFormOpen((open) => !open)}
+      >
         Add mechanic
       </button>
       {formOpen && <MechanicForm onCreated={handleCreated} onCancel={() => setFormOpen(false)} />}

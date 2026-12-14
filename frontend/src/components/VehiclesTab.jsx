@@ -39,7 +39,12 @@ export default function VehiclesTab() {
 
   return (
     <div className="vehicles-tab">
-      <button type="button" aria-expanded={formOpen} onClick={() => setFormOpen((open) => !open)}>
+      <button
+        type="button"
+        className="btn-primary"
+        aria-expanded={formOpen}
+        onClick={() => setFormOpen((open) => !open)}
+      >
         Add vehicle
       </button>
       {formOpen && (
@@ -53,29 +58,38 @@ export default function VehiclesTab() {
       {vehicles.length === 0 ? (
         <p>No vehicles yet.</p>
       ) : (
-        <table>
-          <caption>Vehicles</caption>
-          <thead>
-            <tr>
-              <th scope="col">Vehicle</th>
-              <th scope="col">Color</th>
-              <th scope="col">State</th>
-              <th scope="col">License plate</th>
-              <th scope="col">Owner</th>
-            </tr>
-          </thead>
-          <tbody>
-            {vehicles.map((vehicle) => (
-              <tr key={vehicle.id}>
-                <td>{`${vehicle.year} ${vehicle.make} ${vehicle.model}`}</td>
-                <td>{vehicle.color}</td>
-                <td>{vehicle.state}</td>
-                <td>{vehicle.licensePlate}</td>
-                <td>{ownerNames.get(vehicle.owner) ?? 'Unknown customer'}</td>
+        <div className="table-card">
+          <table>
+            <caption>Vehicles</caption>
+            <thead>
+              <tr>
+                <th scope="col">Vehicle</th>
+                <th scope="col">Color</th>
+                <th scope="col">State</th>
+                <th scope="col">License plate</th>
+                <th scope="col">Owner</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {vehicles.map((vehicle) => (
+                <tr key={vehicle.id}>
+                  <td>{`${vehicle.year} ${vehicle.make} ${vehicle.model}`}</td>
+                  <td className="nowrap">
+                    <span
+                      className="color-dot"
+                      data-color={String(vehicle.color).toLowerCase()}
+                      aria-hidden="true"
+                    />
+                    {vehicle.color}
+                  </td>
+                  <td>{vehicle.state}</td>
+                  <td>{vehicle.licensePlate}</td>
+                  <td>{ownerNames.get(vehicle.owner) ?? 'Unknown customer'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

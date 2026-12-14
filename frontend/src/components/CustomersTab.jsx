@@ -84,7 +84,12 @@ export default function CustomersTab() {
         <button type="submit">Search</button>
       </form>
 
-      <button type="button" aria-expanded={formOpen} onClick={() => setFormOpen((open) => !open)}>
+      <button
+        type="button"
+        className="btn-primary"
+        aria-expanded={formOpen}
+        onClick={() => setFormOpen((open) => !open)}
+      >
         Add customer
       </button>
       {formOpen && <CustomerForm onCreated={handleCreated} onCancel={() => setFormOpen(false)} />}
@@ -101,43 +106,46 @@ export default function CustomersTab() {
       {customers.length === 0 ? (
         <p>{searchedFor ? `No customers match "${searchedFor}".` : 'No customers yet.'}</p>
       ) : (
-        <table>
-          <caption>Customers</caption>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Email</th>
-              <th scope="col">Phone</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {customers.map((customer) => (
-              <tr key={customer.id}>
-                <td>{customer.name}</td>
-                <td>{customer.email}</td>
-                <td>{customer.phone}</td>
-                <td className="row-actions">
-                  <button
-                    type="button"
-                    aria-label={`Edit ${customer.name}`}
-                    onClick={() => setEditing(customer)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${customer.name}`}
-                    disabled={busyId === customer.id}
-                    onClick={() => handleDelete(customer)}
-                  >
-                    Delete
-                  </button>
-                </td>
+        <div className="table-card">
+          <table>
+            <caption>Customers</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {customers.map((customer) => (
+                <tr key={customer.id}>
+                  <td>{customer.name}</td>
+                  <td>{customer.email}</td>
+                  <td>{customer.phone}</td>
+                  <td className="row-actions">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${customer.name}`}
+                      onClick={() => setEditing(customer)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      aria-label={`Delete ${customer.name}`}
+                      disabled={busyId === customer.id}
+                      onClick={() => handleDelete(customer)}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
