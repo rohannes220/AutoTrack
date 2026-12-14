@@ -65,6 +65,8 @@ As a mechanic, I want to create and edit vehicles and link them to a customer so
 - A mechanic can link a vehicle to a customer.
 - A vehicle records its make, model, year, color, state, license plate, and owner.
 - A license plate is unique within its state (the combination of state and license plate is unique).
+- The model year is a whole number from 2000 to 2026 inclusive. Any other year (for example 1999, 2027, or a negative number) is rejected with a 400 and the message "year must be between 2000 and 2026".
+- The color is one of Black, White, Gray, Silver, Blue, Red, Green, Yellow, Orange, Brown, Tan, Beige, Gold, or Purple. Matching is case-insensitive and the stored value uses the list's capitalization ("blue" is stored as "Blue"). Any other value is rejected with a 400 and the message "color must be one of: Black, White, Gray, Silver, Blue, Red, Green, Yellow, Orange, Brown, Tan, Beige, Gold, Purple". The vehicle form offers the colors as a list to choose from.
 
 ### Repairs
 
