@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/apiClient.js';
+import { vehicleLabel } from '../utils/format.js';
 import VehicleForm from './VehicleForm.jsx';
 
-// Vehicles tab: every registered vehicle with its owner, plus an Add vehicle form.
+// Vehicles tab: every registered vehicle with its owner, an Add vehicle form, and an Edit form
+// (one at a time) that can also re-link a vehicle to another customer (PRD US-04).
 export default function VehiclesTab() {
   const [vehicles, setVehicles] = useState(null);
   const [customers, setCustomers] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,6 +29,11 @@ export default function VehiclesTab() {
   function handleCreated(vehicle) {
     setVehicles((list) => [...list, vehicle]);
     setFormOpen(false);
+  }
+
+  function handleSaved(updated) {
+    setVehicles((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+    setEditing(null);
   }
 
   if (loadError) {
@@ -54,6 +62,15 @@ export default function VehiclesTab() {
           onCancel={() => setFormOpen(false)}
         />
       )}
+      {editing && (
+        <VehicleForm
+          key={editing.id}
+          customers={customers}
+          vehicle={editing}
+          onSaved={handleSaved}
+          onCancel={() => setEditing(null)}
+        />
+      )}
 
       {vehicles.length === 0 ? (
         <p>No vehicles yet.</p>
@@ -68,6 +85,7 @@ export default function VehiclesTab() {
                 <th scope="col">State</th>
                 <th scope="col">License plate</th>
                 <th scope="col">Owner</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -85,6 +103,15 @@ export default function VehiclesTab() {
                   <td>{vehicle.state}</td>
                   <td>{vehicle.licensePlate}</td>
                   <td>{ownerNames.get(vehicle.owner) ?? 'Unknown customer'}</td>
+                  <td className="row-actions">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${vehicleLabel(vehicle)}`}
+                      onClick={() => setEditing(vehicle)}
+                    >
+                      Edit
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

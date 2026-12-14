@@ -4,7 +4,7 @@ import { api } from '../services/apiClient.js';
 import VehicleForm from './VehicleForm.jsx';
 
 vi.mock('../services/apiClient.js', () => ({
-  api: { createVehicle: vi.fn() },
+  api: { createVehicle: vi.fn(), updateVehicle: vi.fn() },
 }));
 
 const CUSTOMERS = [{ id: 'c1', name: 'Jordan Lee' }];
@@ -121,6 +121,106 @@ describe('VehicleForm', () => {
     fireEvent.submit(form);
 
     expect(await within(form).findByRole('alert')).toHaveTextContent(message);
+    expect(within(form).getByRole('button', { name: 'Save vehicle' })).toBeEnabled();
+  });
+});
+
+describe('VehicleForm in edit mode', () => {
+  const VEHICLE = {
+    id: 'v1',
+    make: 'Toyota',
+    model: 'Corolla',
+    year: 2018,
+    color: 'Blue',
+    state: 'CA',
+    licensePlate: '8ABC123',
+    owner: 'c1',
+  };
+  const OWNERS = [...CUSTOMERS, { id: 'c2', name: 'Sam Patel' }];
+
+  function renderEdit(vehicle = VEHICLE) {
+    const onSaved = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <VehicleForm customers={OWNERS} vehicle={vehicle} onSaved={onSaved} onCancel={onCancel} />,
+    );
+    return { form: screen.getByRole('form', { name: 'Edit vehicle' }), onSaved, onCancel };
+  }
+
+  it('is titled Edit vehicle and prefilled, with the same year limits and color list', () => {
+    const { form } = renderEdit();
+
+    expect(within(form).getByRole('heading', { name: 'Edit vehicle' })).toBeInTheDocument();
+    expect(within(form).getByLabelText('Make')).toHaveValue('Toyota');
+    expect(within(form).getByLabelText('Model')).toHaveValue('Corolla');
+    expect(within(form).getByLabelText('Year')).toHaveValue(2018);
+    expect(within(form).getByLabelText('Year')).toHaveAttribute('min', '2000');
+    expect(within(form).getByLabelText('Year')).toHaveAttribute('max', '2026');
+    expect(within(form).getByLabelText('Color')).toHaveValue('Blue');
+    const colors = within(within(form).getByLabelText('Color'))
+      .getAllByRole('option')
+      .map((option) => option.value);
+    expect(colors).toEqual(['', ...COLORS]);
+    expect(within(form).getByLabelText('State')).toHaveValue('CA');
+    expect(within(form).getByLabelText('License plate')).toHaveValue('8ABC123');
+    expect(within(form).getByLabelText('Owner')).toHaveValue('c1');
+  });
+
+  it('matches a stored color to the list regardless of case', () => {
+    const { form } = renderEdit({ ...VEHICLE, color: 'blue' });
+
+    expect(within(form).getByLabelText('Color')).toHaveValue('Blue');
+  });
+
+  it('sends only the changed fields with updateVehicle and reports the saved vehicle', async () => {
+    const { form, onSaved } = renderEdit();
+    const saved = { ...VEHICLE, model: 'Corolla Cross', licensePlate: 'NEW123', owner: 'c2' };
+    api.updateVehicle.mockResolvedValue(saved);
+    fireEvent.change(within(form).getByLabelText('Model'), {
+      target: { value: ' Corolla Cross ' },
+    });
+    fireEvent.change(within(form).getByLabelText('License plate'), {
+      target: { value: 'new123' },
+    });
+    fireEvent.change(within(form).getByLabelText('Owner'), { target: { value: 'c2' } });
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Save vehicle' }));
+
+    await waitFor(() =>
+      expect(api.updateVehicle).toHaveBeenCalledWith('v1', {
+        model: 'Corolla Cross',
+        licensePlate: 'new123',
+        owner: 'c2',
+      }),
+    );
+    expect(onSaved).toHaveBeenCalledWith(saved);
+    expect(api.createVehicle).not.toHaveBeenCalled();
+  });
+
+  it('does not send a plate that differs only in case or spaces', async () => {
+    const { form, onCancel } = renderEdit();
+    fireEvent.change(within(form).getByLabelText('License plate'), {
+      target: { value: ' 8abc123 ' },
+    });
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Save vehicle' }));
+
+    await waitFor(() => expect(onCancel).toHaveBeenCalled());
+    expect(api.updateVehicle).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's message when the update is rejected", async () => {
+    const { form, onSaved } = renderEdit();
+    api.updateVehicle.mockRejectedValue(new Error('year must be between 2000 and 2026'));
+    fireEvent.change(within(form).getByLabelText('Year'), { target: { value: '2027' } });
+
+    fireEvent.submit(form);
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      'year must be between 2000 and 2026',
+    );
+    expect(api.updateVehicle).toHaveBeenCalledWith('v1', { year: 2027 });
+    expect(onSaved).not.toHaveBeenCalled();
     expect(within(form).getByRole('button', { name: 'Save vehicle' })).toBeEnabled();
   });
 });
