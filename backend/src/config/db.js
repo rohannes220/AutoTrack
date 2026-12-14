@@ -13,3 +13,7 @@ export async function connectDb(uri) {
 export async function disconnectDb() {
   await mongoose.disconnect();
 }
+
+// Stub: filled in by the green commit.
+export async function connectDbOnce() {}
+export function resetDbConnectionForTests() {}
