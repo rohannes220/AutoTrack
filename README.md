@@ -149,7 +149,7 @@ AutoTrack runs on **Vercel** (frontend and API) with **MongoDB Atlas** as the da
 
   | Name | Value |
   | --- | --- |
-  | `MONGODB_URI` | Atlas connection string, with `/autotrack` as the database name |
+  | `MONGODB_URI` | Atlas connection string. If it names no database (`…mongodb.net/?…`), the app uses `autotrack` |
   | `JWT_SECRET` | Long random string, different from any local one |
   | `JWT_EXPIRES_IN` | Optional, defaults to `8h` |
 
