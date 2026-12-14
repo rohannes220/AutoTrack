@@ -37,7 +37,8 @@ function DeleteConfirmation({ repair, busy, onConfirm, onCancel }) {
 }
 
 // Repairs tab: count cards, a status filter, and a table where mechanics assign repairs to
-// themselves and move them through Pending → In Progress → Completed (final).
+// themselves, move them through Pending → In Progress → Completed (final), and edit any
+// repair that isn't Completed (one edit form at a time).
 export default function RepairsTab() {
   const [repairs, setRepairs] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -46,6 +47,7 @@ export default function RepairsTab() {
   const [busyId, setBusyId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [confirmingId, setConfirmingId] = useState(null);
+  const [editing, setEditing] = useState(null);
   const mechanicId = getCurrentMechanicId();
 
   useEffect(() => {
@@ -88,6 +90,7 @@ export default function RepairsTab() {
     try {
       await api.deleteRepair(repair.id);
       setRepairs((list) => list.filter((item) => item.id !== repair.id));
+      setEditing((current) => (current?.id === repair.id ? null : current));
     } catch (err) {
       setActionError(err.message);
     } finally {
@@ -99,6 +102,11 @@ export default function RepairsTab() {
   function handleCreated(repair) {
     setRepairs((list) => [...list, repair]);
     setFormOpen(false);
+  }
+
+  function handleSaved(updated) {
+    setRepairs((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+    setEditing(null);
   }
 
   if (loadError) {
@@ -143,6 +151,14 @@ export default function RepairsTab() {
         + New repair
       </button>
       {formOpen && <RepairForm onCreated={handleCreated} onCancel={() => setFormOpen(false)} />}
+      {editing && (
+        <RepairForm
+          key={editing.id}
+          repair={editing}
+          onSaved={handleSaved}
+          onCancel={() => setEditing(null)}
+        />
+      )}
 
       {actionError && <p role="alert">{actionError}</p>}
 
@@ -206,6 +222,18 @@ export default function RepairsTab() {
                           onClick={() => updateRepair(repair, { mechanic: mechanicId })}
                         >
                           Assign to me
+                        </button>
+                      )}
+                      {!locked && (
+                        <button
+                          type="button"
+                          aria-label={`Edit work order ${repair.repairNumber}`}
+                          onClick={() => {
+                            setActionError('');
+                            setEditing(repair);
+                          }}
+                        >
+                          Edit
                         </button>
                       )}
                       {!locked && (
