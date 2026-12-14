@@ -4,12 +4,11 @@ import { Customer } from '../models/Customer.js';
 import { Repair } from '../models/Repair.js';
 import { Vehicle } from '../models/Vehicle.js';
 import { AppError } from '../utils/AppError.js';
-import { isObjectIdString } from '../utils/validate.js';
+import { checkTemporaryPassword, isObjectIdString } from '../utils/validate.js';
 
 const DUPLICATE_KEY = 11000;
 // Lower cost in tests keeps the suite fast; production uses a stronger cost factor.
 const BCRYPT_ROUNDS = env.nodeEnv === 'test' ? 4 : 12;
-const MIN_PASSWORD_LENGTH = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_FIELDS = ['name', 'email', 'phone', 'temporaryPassword'];
 const NOT_FOUND = 'Customer not found';
@@ -47,16 +46,7 @@ const CHECKS = {
     }
     return body.phone.trim();
   },
-  temporaryPassword: (body) => {
-    const { temporaryPassword } = body;
-    if (typeof temporaryPassword !== 'string' || temporaryPassword.length < MIN_PASSWORD_LENGTH) {
-      throw new AppError(
-        `temporaryPassword is required and must be at least ${MIN_PASSWORD_LENGTH} characters`,
-        400,
-      );
-    }
-    return temporaryPassword;
-  },
+  temporaryPassword: (body) => checkTemporaryPassword(body.temporaryPassword),
 };
 
 // Validates and normalizes customer input. Unknown keys (including `role`, `passwordHash`,

@@ -104,6 +104,12 @@ As a mechanic, I want to see the mechanics list and assigned repairs so that I c
 - The mechanics list contains the five seeded mechanics.
 - A mechanic can view repairs assigned to a mechanic.
 - Each repair assignment refers to the mechanic and repair records.
+- A mechanic can add a mechanic with name, position, email, and a temporary password (stored only as a bcrypt hash, same as customer accounts). Email must be unique (409 on duplicate).
+- A mechanic can edit a mechanic's name, position, and email. Unknown fields are rejected (400).
+- A mechanic can delete a mechanic who is not assigned to any repair. A mechanic assigned to any repair cannot be deleted (409, "reassign their repairs first"), so repair history never points at a missing mechanic.
+- A mechanic cannot delete their own account (400).
+- Customers and anonymous users get 403/401 on all of these. The password hash never appears in any response.
+- The Mechanics tab has an "Add mechanic" form, an Edit button per mechanic, and a Delete button that asks for confirmation ("Delete mechanic Alex Rivera? This can't be undone.") with Confirm and Cancel. Only Confirm deletes; Cancel changes nothing. If the delete is refused, the server's error message is shown.
 
 ## 5. Application Screens
 
@@ -167,6 +173,9 @@ These are planned endpoints. All customer data access must be scoped on the serv
 | GET | `/api/me/repairs` | View the authenticated customer's repairs; server filters by own customer ID | Customer (own data only) |
 | GET | `/api/me/repairs/:repairId` | View one of the authenticated customer's repairs; server verifies ownership | Customer (own data only) |
 | GET | `/api/mechanics` | List mechanics with each one's count of active (Pending or In Progress) repairs | Mechanic |
+| POST | `/api/mechanics` | Create a mechanic account with a temporary password | Mechanic |
+| PATCH | `/api/mechanics/:mechanicId` | Edit a mechanic's name, position, or email | Mechanic |
+| DELETE | `/api/mechanics/:mechanicId` | Delete a mechanic assigned to no repair (409 otherwise; 400 for own account) | Mechanic |
 | GET | `/api/mechanics/:mechanicId/repairs` | View repairs assigned to a mechanic | Mechanic |
 
 All non-login endpoints require authentication and enforce the listed role. Customer-facing routes must derive ownership from the authenticated identity and return no other customer's documents.
@@ -199,8 +208,10 @@ Use TDD with a red-green-refactor cycle: write a failing test, implement the sma
 
 ## 12. Open Questions
 
-- Do mechanics need an admin/manager role to create other mechanics?
+None.
 
 ### Resolved
+
+- **Do mechanics need an admin/manager role to create other mechanics?** No admin role. Any logged-in mechanic can manage mechanic accounts.
 
 - **How does a new customer account get its password?** The mechanic sets a temporary password when creating the customer account. It is stored only as a bcrypt hash, and customers are not forced to change it.
