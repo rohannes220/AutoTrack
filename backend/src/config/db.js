@@ -13,3 +13,20 @@ export async function connectDb(uri) {
 export async function disconnectDb() {
   await mongoose.disconnect();
 }
+
+// For serverless hosting (Vercel), where one process serves many requests after a cold start:
+// connect on the first request, share that attempt with concurrent requests, and reuse it.
+// A failed attempt is forgotten so the next request tries again.
+let connecting = null;
+
+export function connectDbOnce(uri) {
+  connecting ??= connectDb(uri).catch((err) => {
+    connecting = null;
+    throw err;
+  });
+  return connecting;
+}
+
+export function resetDbConnectionForTests() {
+  connecting = null;
+}
