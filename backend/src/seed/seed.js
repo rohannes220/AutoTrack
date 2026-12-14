@@ -52,7 +52,9 @@ async function main() {
   await connectDb(env.mongoUri);
   try {
     const counts = await seedDatabase();
-    console.log(`Seeded ${new URL(env.mongoUri).pathname.slice(1) || 'database'}:`, counts);
+    // The database name comes from the open connection: connection strings with several
+    // hosts (mongodb://a:27017,b:27017/...) are not valid URLs, so the URI is not parsed here.
+    console.log(`Seeded ${mongoose.connection.name || 'database'}:`, counts);
     console.log('Demo logins:');
     console.log(`  Mechanic  ${DEMO_LOGINS.mechanic.email} / ${DEMO_LOGINS.mechanic.password}`);
     console.log(`  Customer  ${DEMO_LOGINS.customer.email} / ${DEMO_LOGINS.customer.password}`);
