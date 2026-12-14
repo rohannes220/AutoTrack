@@ -46,7 +46,7 @@ export async function updateVehicle(vehicleId, changes) {
   }
 
   const vehicle = await withDuplicatePlateCheck(() =>
-    Vehicle.findByIdAndUpdate(vehicleId, fields, { new: true, runValidators: true }),
+    Vehicle.findByIdAndUpdate(vehicleId, fields, { returnDocument: 'after', runValidators: true }),
   );
   if (!vehicle) {
     throw new AppError('Vehicle not found', 404);

@@ -16,6 +16,24 @@ export function requireStrings(body, fields) {
   return result;
 }
 
+const MIN_PASSWORD_LENGTH = 8;
+// bcrypt uses only the first 72 bytes of a password; anything longer would be silently cut off.
+const MAX_PASSWORD_BYTES = 72;
+
+// Checks a mechanic-set temporary password: at least 8 characters and at most 72 UTF-8 bytes.
+export function checkTemporaryPassword(value) {
+  if (typeof value !== 'string' || value.length < MIN_PASSWORD_LENGTH) {
+    throw new AppError(
+      `temporaryPassword is required and must be at least ${MIN_PASSWORD_LENGTH} characters`,
+      400,
+    );
+  }
+  if (Buffer.byteLength(value, 'utf8') > MAX_PASSWORD_BYTES) {
+    throw new AppError(`temporaryPassword must be at most ${MAX_PASSWORD_BYTES} bytes`, 400);
+  }
+  return value;
+}
+
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
 // True only for a 24-character hex string, so values like { $ne: null } never reach a query.

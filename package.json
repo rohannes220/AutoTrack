@@ -15,10 +15,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "npm test --workspaces",
     "test:backend": "npm test -w backend",
     "test:frontend": "npm test -w frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed": "npm run seed -w backend"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -29,6 +31,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
-    "prettier": "^3.4.2"
+    "prettier": "^3.4.2",
+    "typescript": "^7.0.2"
   }
 }
