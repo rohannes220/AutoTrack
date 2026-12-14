@@ -53,6 +53,31 @@ describe('buildSeedData', () => {
     }
   });
 
+  it('gives every vehicle a model year from 2000 to 2026 and a color from the list', () => {
+    const colors = [
+      'Black',
+      'White',
+      'Gray',
+      'Silver',
+      'Blue',
+      'Red',
+      'Green',
+      'Yellow',
+      'Orange',
+      'Brown',
+      'Tan',
+      'Beige',
+      'Gold',
+      'Purple',
+    ];
+    for (const vehicle of data.vehicles) {
+      expect(Number.isInteger(vehicle.year)).toBe(true);
+      expect(vehicle.year).toBeGreaterThanOrEqual(2000);
+      expect(vehicle.year).toBeLessThanOrEqual(2026);
+      expect(colors).toContain(vehicle.color);
+    }
+  });
+
   it('covers every repair status and category, with some repairs unassigned', () => {
     const statuses = new Set(data.repairs.map((r) => r.status));
     const categories = new Set(data.repairs.map((r) => r.category));

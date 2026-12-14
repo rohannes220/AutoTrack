@@ -93,8 +93,6 @@ describe('POST /api/vehicles', () => {
     ['non-string color', { color: 42 }],
     ['non-integer year', { year: 2020.5 }],
     ['year as a string', { year: '2020' }],
-    ['year before 1886', { year: 1885 }],
-    ['year more than one year ahead', { year: new Date().getFullYear() + 2 }],
     ['unknown state code', { state: 'ZZ' }],
     ['missing license plate', { licensePlate: undefined }],
     ['malformed owner id', { owner: 'not-an-id' }],
@@ -109,6 +107,59 @@ describe('POST /api/vehicles', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.message).toEqual(expect.any(String));
+    expect(await mongoose.connection.collection('vehicles').countDocuments()).toBe(0);
+  });
+
+  it.each([2000, 2026])('accepts model year %i', async (year) => {
+    const res = await request(app)
+      .post(VEHICLES_PATH)
+      .set(authHeader(mechanic))
+      .send(validBody({ year }));
+
+    expect(res.status).toBe(201);
+    expect(res.body.vehicle.year).toBe(year);
+  });
+
+  it.each([1999, 2027, -5])('returns 400 for model year %i', async (year) => {
+    const res = await request(app)
+      .post(VEHICLES_PATH)
+      .set(authHeader(mechanic))
+      .send(validBody({ year }));
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toBe('year must be between 2000 and 2026');
+    expect(await mongoose.connection.collection('vehicles').countDocuments()).toBe(0);
+  });
+
+  it.each([
+    ['Blue', 'Blue'],
+    ['blue', 'Blue'],
+  ])('accepts color %j and stores it as %j', async (color, stored) => {
+    const res = await request(app)
+      .post(VEHICLES_PATH)
+      .set(authHeader(mechanic))
+      .send(validBody({ color }));
+
+    expect(res.status).toBe(201);
+    expect(res.body.vehicle.color).toBe(stored);
+  });
+
+  it.each([
+    ['a color not on the list', 'Sparkly'],
+    ['"Other"', 'Other'],
+    ['an empty color', ''],
+    ['a non-string color', 42],
+  ])('returns 400 with the color list for %s', async (_label, color) => {
+    const res = await request(app)
+      .post(VEHICLES_PATH)
+      .set(authHeader(mechanic))
+      .send(validBody({ color }));
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toBe(
+      'color must be one of: Black, White, Gray, Silver, Blue, Red, Green, Yellow, Orange, ' +
+        'Brown, Tan, Beige, Gold, Purple',
+    );
     expect(await mongoose.connection.collection('vehicles').countDocuments()).toBe(0);
   });
 
@@ -176,6 +227,18 @@ describe('PATCH /api/vehicles/:vehicleId', () => {
     });
   });
 
+  it('normalizes a lowercase color to the list capitalization', async () => {
+    const vehicle = await createVehicle(customer);
+
+    const res = await request(app)
+      .patch(`${VEHICLES_PATH}/${vehicle._id}`)
+      .set(authHeader(mechanic))
+      .send({ color: 'silver' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.vehicle.color).toBe('Silver');
+  });
+
   it('re-links the vehicle to another customer', async () => {
     const vehicle = await createVehicle(customer);
     const other = await createCustomer({ email: 'sam.ortiz@example.test', name: 'Sam Ortiz' });
@@ -206,6 +269,8 @@ describe('PATCH /api/vehicles/:vehicleId', () => {
     ['an unknown field', { mileage: 12000 }],
     ['a $-prefixed key', { $set: { color: 'Green' } }],
     ['an invalid year', { year: 1700 }],
+    ['a year after 2026', { year: 2027 }],
+    ['a color not on the list', { color: 'Sparkly' }],
     ['an unknown state code', { state: 'XX' }],
     ['an unknown owner', { owner: UNKNOWN_ID }],
   ])('returns 400 for %s', async (_label, body) => {

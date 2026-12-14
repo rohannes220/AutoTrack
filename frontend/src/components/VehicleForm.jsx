@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { api } from '../services/apiClient.js';
 import { US_STATE_CODES } from '../utils/usStates.js';
+import { MAX_MODEL_YEAR, MIN_MODEL_YEAR, VEHICLE_COLORS } from '../utils/vehicleColors.js';
 
 const EMPTY = { make: '', model: '', year: '', color: '', state: '', licensePlate: '', owner: '' };
 
@@ -51,8 +52,17 @@ export default function VehicleForm({ customers, onCreated, onCancel }) {
 
       {text('make', 'Make')}
       {text('model', 'Model')}
-      {text('year', 'Year', { type: 'number', min: 1886, step: 1 })}
-      {text('color', 'Color')}
+      {text('year', 'Year', { type: 'number', min: MIN_MODEL_YEAR, max: MAX_MODEL_YEAR, step: 1 })}
+
+      <label htmlFor={`${id}-color`}>Color</label>
+      <select id={`${id}-color`} required value={fields.color} onChange={update('color')}>
+        <option value="">Choose a color</option>
+        {VEHICLE_COLORS.map((color) => (
+          <option key={color} value={color}>
+            {color}
+          </option>
+        ))}
+      </select>
 
       <label htmlFor={`${id}-state`}>State</label>
       <select id={`${id}-state`} required value={fields.state} onChange={update('state')}>

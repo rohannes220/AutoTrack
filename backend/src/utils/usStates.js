@@ -6,5 +6,6 @@ export const US_STATE_CODES = Object.freeze(
   ).split(' '),
 );
 
-// The first production automobile; earlier model years are rejected.
-export const FIRST_MODEL_YEAR = 1886;
+// The model years the shop accepts, inclusive (PRD US-04).
+export const MIN_MODEL_YEAR = 2000;
+export const MAX_MODEL_YEAR = 2026;
