@@ -32,7 +32,7 @@ test.describe.serial('repair status flows from mechanic to customer', () => {
     await vehicleForm.getByLabel('Make').fill('Honda');
     await vehicleForm.getByLabel('Model').fill('Accord');
     await vehicleForm.getByLabel('Year').fill('2020');
-    await vehicleForm.getByLabel('Color').fill('Gray');
+    await vehicleForm.getByLabel('Color').selectOption('Gray');
     await vehicleForm.getByLabel('State').selectOption('CA');
     await vehicleForm.getByLabel('License plate').fill(PLATE);
     await vehicleForm.getByLabel('Owner').selectOption({ label: 'Jordan Lee' });
