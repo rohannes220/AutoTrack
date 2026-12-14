@@ -10,43 +10,45 @@ function VehicleCard({ vehicle, repairs, onOpenRepair }) {
       {repairs.length === 0 ? (
         <p>No repairs on record for this vehicle.</p>
       ) : (
-        <table>
-          <caption className="visually-hidden">Repairs for {vehicleLabel(vehicle)}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Repair</th>
-              <th scope="col">Work</th>
-              <th scope="col">Status</th>
-              <th scope="col">Estimate</th>
-              <th scope="col">Expected completion</th>
-              <th scope="col">
-                <span className="visually-hidden">Details</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {repairs.map((repair) => (
-              <tr key={repair.id}>
-                <td>{repair.repairNumber}</td>
-                <td>{repair.description}</td>
-                <td>
-                  <StatusBadge status={repair.status} />
-                </td>
-                <td>{formatCost(repair.estimatedCost)}</td>
-                <td>{formatDate(repair.expectedCompletionDate)}</td>
-                <td>
-                  <button
-                    type="button"
-                    aria-label={`View details for ${repair.repairNumber}`}
-                    onClick={() => onOpenRepair(repair.id)}
-                  >
-                    Details
-                  </button>
-                </td>
+        <div className="table-card">
+          <table>
+            <caption className="visually-hidden">Repairs for {vehicleLabel(vehicle)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Repair</th>
+                <th scope="col">Work</th>
+                <th scope="col">Status</th>
+                <th scope="col">Estimate</th>
+                <th scope="col">Expected completion</th>
+                <th scope="col">
+                  <span className="visually-hidden">Details</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {repairs.map((repair) => (
+                <tr key={repair.id}>
+                  <td className="nowrap">{repair.repairNumber}</td>
+                  <td>{repair.description}</td>
+                  <td>
+                    <StatusBadge status={repair.status} />
+                  </td>
+                  <td>{formatCost(repair.estimatedCost)}</td>
+                  <td className="nowrap">{formatDate(repair.expectedCompletionDate)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      aria-label={`View details for ${repair.repairNumber}`}
+                      onClick={() => onOpenRepair(repair.id)}
+                    >
+                      Details
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
