@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import { env } from '../config/env.js';
 import { Customer } from '../models/Customer.js';
+import { Repair } from '../models/Repair.js';
 import { Vehicle } from '../models/Vehicle.js';
 import { AppError } from '../utils/AppError.js';
 import { isObjectIdString } from '../utils/validate.js';
@@ -162,12 +163,16 @@ export async function updateCustomer(customerId, changes) {
   return toCustomerResponse(customer);
 }
 
-// Deletes a customer. A customer who still owns vehicles is kept (409), so vehicles and
-// repairs never point at a missing owner; relink or remove the vehicles first.
+// Deletes a customer. A customer who still owns vehicles, or still has repair records (for
+// example after their vehicle was relinked to someone else), is kept (409), so vehicles and
+// repairs never point at a missing customer.
 export async function deleteCustomer(customerId) {
   const customer = await findCustomerOr404(customerId);
   if (await Vehicle.exists({ owner: customer._id })) {
     throw new AppError('This customer still owns vehicles; relink them before deleting', 409);
+  }
+  if (await Repair.exists({ customer: customer._id })) {
+    throw new AppError('This customer still has repair records and cannot be deleted', 409);
   }
   await customer.deleteOne();
 }
