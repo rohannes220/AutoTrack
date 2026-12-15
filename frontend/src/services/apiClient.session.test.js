@@ -130,6 +130,14 @@ describe('new api calls', () => {
       { mechanic: { id: 'm1' }, repairs: [] },
     ],
     [
+      'getCustomer',
+      () => api.getCustomer('c/1'),
+      'GET',
+      '/api/customers/c%2F1',
+      { customer: { id: 'c1' }, vehicles: [] },
+      { customer: { id: 'c1' }, vehicles: [] },
+    ],
+    [
       'updateCustomer',
       () => api.updateCustomer('c1', { phone: '1' }),
       'PATCH',
