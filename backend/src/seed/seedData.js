@@ -20,28 +20,29 @@ const MECHANICS = [
   ['Casey Kim', 'Apprentice Mechanic'],
 ];
 
-// Phone numbers use Bay Area codes with 555-0100 to 555-0199, which are reserved for fiction.
+// Each customer has an area code from a different US city; 555-0100 to 555-0199 are reserved
+// for fiction, so no seeded number reaches a real person.
 const CUSTOMERS = [
-  ['Jordan Lee', '510-555-0100'],
-  ['Sam Patel', '415-555-0101'],
-  ['Riley Chen', '408-555-0102'],
-  ['Taylor Brooks', '650-555-0103'],
-  ['Avery Johnson', '925-555-0104'],
-  ['Jamie Garcia', '510-555-0105'],
-  ['Quinn Murphy', '415-555-0106'],
-  ['Drew Thompson', '408-555-0107'],
-  ['Hayden Scott', '650-555-0108'],
-  ['Reese Martinez', '925-555-0109'],
-  ['Skyler Davis', '510-555-0110'],
-  ['Parker Wilson', '415-555-0111'],
-  ['Rowan Lopez', '408-555-0112'],
-  ['Emerson Clark', '650-555-0113'],
-  ['Finley Lewis', '925-555-0114'],
-  ['Kendall Young', '510-555-0115'],
-  ['Logan Walker', '415-555-0116'],
-  ['Marley Hall', '408-555-0117'],
-  ['Sage Allen', '650-555-0118'],
-  ['Blake Wright', '925-555-0119'],
+  ['Jordan Lee', '212-555-0100'], // New York, NY
+  ['Sam Patel', '312-555-0101'], // Chicago, IL
+  ['Riley Chen', '213-555-0102'], // Los Angeles, CA
+  ['Taylor Brooks', '617-555-0103'], // Boston, MA
+  ['Avery Johnson', '305-555-0104'], // Miami, FL
+  ['Jamie Garcia', '206-555-0105'], // Seattle, WA
+  ['Quinn Murphy', '713-555-0106'], // Houston, TX
+  ['Drew Thompson', '404-555-0107'], // Atlanta, GA
+  ['Hayden Scott', '303-555-0108'], // Denver, CO
+  ['Reese Martinez', '602-555-0109'], // Phoenix, AZ
+  ['Skyler Davis', '215-555-0110'], // Philadelphia, PA
+  ['Parker Wilson', '214-555-0111'], // Dallas, TX
+  ['Rowan Lopez', '702-555-0112'], // Las Vegas, NV
+  ['Emerson Clark', '503-555-0113'], // Portland, OR
+  ['Finley Lewis', '615-555-0114'], // Nashville, TN
+  ['Kendall Young', '612-555-0115'], // Minneapolis, MN
+  ['Logan Walker', '313-555-0116'], // Detroit, MI
+  ['Marley Hall', '504-555-0117'], // New Orleans, LA
+  ['Sage Allen', '801-555-0118'], // Salt Lake City, UT
+  ['Blake Wright', '808-555-0119'], // Honolulu, HI
 ];
 
 // [owner index, make, model, year, color, state, plate]. Some customers own several vehicles;
