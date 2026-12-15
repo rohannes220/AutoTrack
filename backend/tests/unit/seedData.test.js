@@ -31,6 +31,15 @@ describe('buildSeedData', () => {
     }
   });
 
+  it('gives every customer a full 10-digit phone number with an area code', () => {
+    // 555-0100 to 555-0199 are reserved for fictional use, so no seeded number reaches a real person.
+    for (const customer of data.customers) {
+      expect(customer.phone).toMatch(/^[2-9]\d{2}-555-01\d{2}$/);
+    }
+    const phones = data.customers.map((c) => c.phone);
+    expect(new Set(phones).size).toBe(phones.length);
+  });
+
   it('links every vehicle to a customer, with some customers owning several', () => {
     const customerIds = new Set(data.customers.map((c) => key(c._id)));
     const owners = data.vehicles.map((v) => key(v.owner));
