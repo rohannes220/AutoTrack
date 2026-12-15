@@ -15,24 +15,28 @@ _Check this table against what you actually agreed in the meeting and correct it
 | Patrick | Deployment (MongoDB Atlas + Vercel, preview and production deploys); test coverage (70%+); README architecture diagram; sprint and standup docs; reflection |
 | Both | Merge order (#11 → Rohan's branches → deploy); C.L.E.A.R. reviews on each other's PRs with AI disclosure; blog post; 5–10 min video; showcase form; submit Tue 12/15 |
 
-## Progress (update as items finish)
+## Progress (as of Mon 12/14, 4:30 PM)
 
 | Item | Owner | Status |
 | --- | --- | --- |
-| PR #11 `integration` (customer features, seed, login, E2E, CI); all CI green | Patrick | Open, waiting for review |
-| US-07 mechanic account management, security review | Rohan | Done on `feature/us07-manage-mechanics` (12/13), pushed for review |
-| US-05 delete repair | Rohan | Done on `feature/us05-delete-repair` (12/13), pushed for review |
-| Claude PR review workflow | Rohan | Merged to `master` (PR #15, 12/13) |
-| Type check, `npm audit`, Gitleaks, Stop hook, OWASP + Definition of Done, Mongoose 9 upgrade | Rohan | Done on `feature/ci-ai-review` (12/13), pushed for review |
-| Worktree and parallel-development screenshots | Rohan | `docs/evidence/` (12/13) |
+| Claude PR review workflow (C.L.E.A.R.) | Rohan | Merged, PR #15 (12/13) |
+| CI security stages: type check, `npm audit`, Gitleaks; Stop hook; OWASP + Definition of Done; Mongoose 9 | Rohan | Merged, PR #14 |
+| US-05 delete repair | Rohan | Merged, PR #13 |
+| US-07 mechanic accounts, deleted-account tokens, security review | Rohan | Merged, PR #12 |
+| Integration: customer features, seed, login, E2E, CI (+ #12 to #14) | Patrick | Merged to `master`, PR #11, after Rohan's review found an orphaned-repairs bug, fixed test-first |
 | MongoDB Atlas cluster, demo data seeded | Patrick | Done 12/14 |
-| Vercel function entry, config, connection reuse (TDD) | Patrick | Done on `feature/vercel-deploy` (12/14) |
-| Vercel project connected to the repo | Rohan + Patrick | In progress (repo owner has to import it) |
-| Backend coverage 95% lines / 87% branches; 70% floor in Jest config | Patrick | Done 12/14 |
-| README Mermaid diagrams and deployment section | Patrick | Done on `feature/vercel-deploy` (12/14) |
-| Merge all PRs to `master`; production deploy | Both | To do |
-| Blog post, video, showcase form | Both | To do |
-| Reflections | Each | To do |
+| Vercel deploy: function entry, config, connection reuse (TDD); README diagrams; 70% coverage floor | Patrick | Merged, PR #16 (Rohan connected Vercel and merged) |
+| Live logins failed (no database name in `MONGODB_URI`): default to `autotrack` (TDD) | Patrick | Merged, PR #17 (reviewed and merged by Rohan) |
+| US-04 model year 2000 to 2026, fixed color list | Rohan | Merged, PR #18 |
+| Frontend restyle with one shared design | Rohan | Merged, PR #19 |
+| Edit vehicle, edit repair | Rohan | Merged, PRs #20 and #21 |
+| Project thumbnail | Rohan | Merged, PR #22 |
+| Seeded phone numbers with US area codes | Patrick | Issue #23, PR #25 open |
+| US-03 View a customer's vehicles | Patrick | Issue #24, PR #26 open |
+| Backend coverage 95% lines, 87% branches | Patrick | Measured 12/14 |
+| Sprint and standup docs, live URL in README | Patrick | This PR |
+| Blog post, video, showcase form | Both | To do (Tue 12/15) |
+| Reflections | Each | To do (Tue 12/15) |
 
 ## Retrospective
 
