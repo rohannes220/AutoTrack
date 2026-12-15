@@ -106,6 +106,8 @@ export const api = {
     const query = search?.trim() ? `?search=${encode(search.trim())}` : '';
     return (await apiRequest(`/api/customers${query}`)).customers;
   },
+  // Resolves with { customer, vehicles }.
+  getCustomer: async (id) => apiRequest(`/api/customers/${encode(id)}`),
   updateCustomer: async (id, changes) =>
     (await apiRequest(`/api/customers/${encode(id)}`, { method: 'PATCH', body: changes })).customer,
   deleteCustomer: async (id) => {
