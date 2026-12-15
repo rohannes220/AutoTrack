@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - run: npm run typecheck
+      # Fail only on critical advisories in production dependencies.
+      - run: npm audit --omit=dev --audit-level=critical
       - run: npm run test:frontend
       - run: npm run build -w frontend
 
@@ -51,6 +54,22 @@ jobs:
           name: backend-coverage
           path: backend/coverage/
           retention-days: 7
+
+  secrets:
+    name: Gitleaks secret scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # gitleaks-action lists the PR's commits through the API.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so gitleaks can scan every commit in the push or PR.
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   e2e:
     name: Playwright E2E

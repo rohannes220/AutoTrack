@@ -129,6 +129,14 @@ describe('api', () => {
       { id: 'v1' },
     ],
     [
+      'updateVehicle',
+      () => api.updateVehicle('v1', { color: 'Red' }),
+      'PATCH',
+      '/api/vehicles/v1',
+      { vehicle: { id: 'v1', color: 'Red' } },
+      { id: 'v1', color: 'Red' },
+    ],
+    [
       'createCustomer',
       () => api.createCustomer({ name: 'Sam' }),
       'POST',
@@ -149,5 +157,26 @@ describe('api', () => {
     await api.updateRepair('../vehicles', { notes: 'x' });
 
     expect(fetchMock.mock.calls[0][0]).toBe('/api/repairs/..%2Fvehicles');
+  });
+
+  it('updateVehicle sends the changes as JSON to the encoded vehicle path', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { vehicle: {} }));
+
+    await api.updateVehicle('../customers', { owner: 'c2' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/vehicles/..%2Fcustomers',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ owner: 'c2' }) }),
+    );
+  });
+
+  it('deleteRepair sends DELETE to the encoded repair path and resolves on 204', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 204, json: () => Promise.reject() });
+
+    await expect(api.deleteRepair('../vehicles')).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/repairs/..%2Fvehicles',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
   });
 });

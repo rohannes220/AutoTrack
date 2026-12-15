@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @docs/PRD.md
 @README.md
+@docs/security.md
+@docs/definition-of-done.md
 
 Each developer may keep personal, untracked notes in `CLAUDE.local.md`.
 
@@ -13,7 +15,7 @@ Each developer may keep personal, untracked notes in `CLAUDE.local.md`.
 
 Single-shop repair tracker for CS6983 Project 3 (team listed in README): mechanics manage records, and customers get read-only access to their own data. `docs/PRD.md` is the source of truth.
 
-Never invent features: build only what a user story in docs/PRD.md asks for; if a request isn't covered, stop and ask. Repair statuses are settled: Pending → In Progress → Completed. New customer accounts get a temporary password set by the mechanic (PRD §12, resolved). The PRD's remaining Open Question (§12) is unresolved — whether an admin role exists. Ask before building anything that depends on it.
+Never invent features: build only what a user story in docs/PRD.md asks for; if a request isn't covered, stop and ask. Repair statuses are settled: Pending → In Progress → Completed. New customer accounts get a temporary password set by the mechanic (PRD §12, resolved). There is no admin role: any logged-in mechanic can manage mechanic accounts (PRD §12, resolved).
 
 ## Tech stack
 
@@ -37,6 +39,7 @@ The repo is an npm workspaces monorepo: a root `package.json` with `"workspaces"
 | Add a dependency | `npm install <pkg> -w backend` (or `-w frontend`) |
 | Development | `npm run dev` |
 | Lint | `npm run lint` |
+| Type check (backend/src, checkJs) | `npm run typecheck` |
 | Format | `npm run format` |
 | Backend tests | `npm test` |
 | Single backend test file | `npm test -w backend -- tests/unit/<name>.test.js` |
@@ -62,7 +65,7 @@ Hooks in `.claude/settings.json` (scripts in `.claude/hooks/`):
 
 - **PreToolUse** `block-env-edits.mjs`: blocks edits to any `.env*` file except `.env.example`.
 - **PostToolUse** `format-and-lint.mjs`: runs Prettier and `eslint --fix` on each edited file and reports remaining ESLint errors.
-- `run-tests-on-stop.mjs` (Stop hook, written but not enabled): runs `npm test` before Claude finishes and keeps it working while tests fail.
+- **Stop** `run-tests-on-stop.mjs`: runs `npm test` before Claude finishes and keeps it working while tests fail. Skipped when `CI` or `GITHUB_ACTIONS` is set.
 
 ## Architecture
 

@@ -1,0 +1,54 @@
+name: Claude PR review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  review:
+    name: AI PR review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request against the project rules in CLAUDE.md and the
+            requirements in docs/PRD.md. Read both files first, then use `gh pr view` and
+            `gh pr diff` to inspect the change.
+
+            Write the review in C.L.E.A.R. format, with one section per letter:
+            - **Context**: what the PR changes and which PRD user story or issue it serves.
+            - **Logic**: correctness bugs, edge cases, and PRD acceptance criteria that are
+              missed or contradicted.
+            - **Evidence**: tests added or changed, whether they follow the TDD red/green
+              commits in CLAUDE.md, and gaps in coverage (including authorization and
+              customer-ownership tests).
+            - **Architecture**: fit with routes -> controllers -> services -> models,
+              centralized error handling, server-side validation, and the coding conventions.
+            - **Risks**: security (role and ownership enforcement in the API, `$`-key
+              operator injection, secrets), data-loss, and features not backed by a PRD story.
+
+            Be specific: cite file paths and line numbers. Say "None found" for an empty
+            section rather than inventing issues.
+
+            Post the whole review as ONE comment with:
+            gh pr comment ${{ github.event.pull_request.number }} --body "<review>"
+          claude_args: |
+            --allowedTools "Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { Vehicle } from '../../src/models/Vehicle.js';
 import * as vehicleService from '../../src/services/vehicleService.js';
 import { connectTestDb, clearTestDb, closeTestDb } from '../helpers/testDb.js';
 import { createCustomer, createVehicle } from '../helpers/fixtures.js';
@@ -45,12 +46,45 @@ describe('vehicleService.createVehicle', () => {
     expect(stored).toMatchObject({ make: 'Ford', state: 'NY', licensePlate: 'TRK 501' });
   });
 
-  it('accepts next year as a model year', async () => {
-    const nextYear = new Date().getFullYear() + 1;
+  it.each([2000, 2026])('accepts model year %i', async (year) => {
+    const vehicle = await vehicleService.createVehicle(input({ year }));
 
-    const vehicle = await vehicleService.createVehicle(input({ year: nextYear }));
+    expect(vehicle.year).toBe(year);
+  });
 
-    expect(vehicle.year).toBe(nextYear);
+  it.each([1999, 2027, -5])('rejects model year %i with a 400', async (year) => {
+    await expect(vehicleService.createVehicle(input({ year }))).rejects.toMatchObject({
+      statusCode: 400,
+      message: 'year must be between 2000 and 2026',
+    });
+  });
+
+  it.each([
+    ['Blue', 'Blue'],
+    ['blue', 'Blue'],
+    [' gRAY ', 'Gray'],
+  ])('stores color %j as %j', async (color, stored) => {
+    const vehicle = await vehicleService.createVehicle(input({ color }));
+
+    expect(vehicle.color).toBe(stored);
+  });
+
+  it.each(['Sparkly', 'Other', '', 42, null, ['Blue']])(
+    'rejects color %j with a 400 listing the allowed colors',
+    async (color) => {
+      await expect(vehicleService.createVehicle(input({ color }))).rejects.toMatchObject({
+        statusCode: 400,
+        message: expect.stringMatching(/^color must be one of: Black, White, .*, Purple$/),
+      });
+    },
+  );
+
+  it('enforces the year range and color list in the model too', async () => {
+    const base = { ...input(), state: 'NY', owner: customer._id };
+
+    await expect(Vehicle.create({ ...base, year: 1999 })).rejects.toThrow(/year/);
+    await expect(Vehicle.create({ ...base, year: 2027 })).rejects.toThrow(/year/);
+    await expect(Vehicle.create({ ...base, color: 'Sparkly' })).rejects.toThrow(/color/);
   });
 
   it('rejects a duplicate state + plate with a 409', async () => {

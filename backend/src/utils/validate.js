@@ -1,5 +1,6 @@
 import { AppError } from './AppError.js';
-import { FIRST_MODEL_YEAR, US_STATE_CODES } from './usStates.js';
+import { MAX_MODEL_YEAR, MIN_MODEL_YEAR, US_STATE_CODES } from './usStates.js';
+import { VEHICLE_COLORS } from './vehicleColors.js';
 
 // Returns only the named fields, each guaranteed to be a non-empty string.
 // Objects such as { $ne: null } are rejected here, before any query is built.
@@ -14,6 +15,24 @@ export function requireStrings(body, fields) {
     result[field] = value;
   }
   return result;
+}
+
+const MIN_PASSWORD_LENGTH = 8;
+// bcrypt uses only the first 72 bytes of a password; anything longer would be silently cut off.
+const MAX_PASSWORD_BYTES = 72;
+
+// Checks a mechanic-set temporary password: at least 8 characters and at most 72 UTF-8 bytes.
+export function checkTemporaryPassword(value) {
+  if (typeof value !== 'string' || value.length < MIN_PASSWORD_LENGTH) {
+    throw new AppError(
+      `temporaryPassword is required and must be at least ${MIN_PASSWORD_LENGTH} characters`,
+      400,
+    );
+  }
+  if (Buffer.byteLength(value, 'utf8') > MAX_PASSWORD_BYTES) {
+    throw new AppError(`temporaryPassword must be at most ${MAX_PASSWORD_BYTES} bytes`, 400);
+  }
+  return value;
 }
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
@@ -37,13 +56,19 @@ const VEHICLE_FIELDS = {
   make: text('make'),
   model: text('model'),
   year: (value) => {
-    const latest = new Date().getFullYear() + 1;
-    if (!Number.isInteger(value) || value < FIRST_MODEL_YEAR || value > latest) {
-      throw new AppError(`year must be an integer from ${FIRST_MODEL_YEAR} to ${latest}`, 400);
+    if (!Number.isInteger(value) || value < MIN_MODEL_YEAR || value > MAX_MODEL_YEAR) {
+      throw new AppError(`year must be between ${MIN_MODEL_YEAR} and ${MAX_MODEL_YEAR}`, 400);
     }
     return value;
   },
-  color: text('color'),
+  color: (value) => {
+    const wanted = typeof value === 'string' ? value.trim().toLowerCase() : undefined;
+    const color = VEHICLE_COLORS.find((name) => name.toLowerCase() === wanted);
+    if (color === undefined) {
+      throw new AppError(`color must be one of: ${VEHICLE_COLORS.join(', ')}`, 400);
+    }
+    return color;
+  },
   state: (value) => {
     const state = text('state')(value).toUpperCase();
     if (!US_STATE_CODES.includes(state)) {

@@ -52,7 +52,7 @@ As a mechanic, I want to create, edit, view, and search customer records so that
 - A customer can own multiple vehicles.
 - A mechanic can edit and view a customer record.
 - A mechanic can search customer records by part of the name, email, or phone.
-- A mechanic can delete a customer who owns no vehicles; a customer who still owns vehicles cannot be deleted until the vehicles are relinked.
+- A mechanic can delete a customer who owns no vehicles and has no repair records. A customer who still owns vehicles cannot be deleted until the vehicles are relinked, and a customer with repair records (including repairs on a vehicle since relinked to someone else) cannot be deleted.
 - Customers cannot create or edit customer records.
 
 ### Vehicles
@@ -65,6 +65,8 @@ As a mechanic, I want to create and edit vehicles and link them to a customer so
 - A mechanic can link a vehicle to a customer.
 - A vehicle records its make, model, year, color, state, license plate, and owner.
 - A license plate is unique within its state (the combination of state and license plate is unique).
+- The model year is a whole number from 2000 to 2026 inclusive. Any other year (for example 1999, 2027, or a negative number) is rejected with a 400 and the message "year must be between 2000 and 2026".
+- The color is one of Black, White, Gray, Silver, Blue, Red, Green, Yellow, Orange, Brown, Tan, Beige, Gold, or Purple. Matching is case-insensitive and the stored value uses the list's capitalization ("blue" is stored as "Blue"). Any other value is rejected with a 400 and the message "color must be one of: Black, White, Gray, Silver, Blue, Red, Green, Yellow, Orange, Brown, Tan, Beige, Gold, Purple". The vehicle form offers the colors as a list to choose from.
 
 ### Repairs
 
@@ -80,6 +82,11 @@ As a mechanic, I want to create and update repair jobs so that the shop can trac
 - Completed is final: a Completed repair cannot be changed.
 - A mechanic can update the assigned mechanic, category, description, estimated cost, dates, optional notes, and status.
 - Repair status is stored on the repair, not on the customer or vehicle.
+- A mechanic can delete a Pending or In Progress repair.
+- A Completed repair cannot be deleted (409), because Completed is final.
+- Customers and anonymous users cannot delete repairs (403/401).
+- Deleting a repair that doesn't exist returns 404.
+- In the Repairs tab, each non-completed repair has a Delete button. Clicking it shows a confirmation ("Delete work order WO-0001? This can't be undone.") with Confirm and Cancel. Only Confirm deletes; Cancel changes nothing.
 
 #### US-06 — View own repairs
 
@@ -99,6 +106,12 @@ As a mechanic, I want to see the mechanics list and assigned repairs so that I c
 - The mechanics list contains the five seeded mechanics.
 - A mechanic can view repairs assigned to a mechanic.
 - Each repair assignment refers to the mechanic and repair records.
+- A mechanic can add a mechanic with name, position, email, and a temporary password (stored only as a bcrypt hash, same as customer accounts). Email must be unique (409 on duplicate).
+- A mechanic can edit a mechanic's name, position, and email. Unknown fields are rejected (400).
+- A mechanic can delete a mechanic who is not assigned to any repair. A mechanic assigned to any repair cannot be deleted (409, "reassign their repairs first"), so repair history never points at a missing mechanic.
+- A mechanic cannot delete their own account (400).
+- Customers and anonymous users get 403/401 on all of these. The password hash never appears in any response.
+- The Mechanics tab has an "Add mechanic" form, an Edit button per mechanic, and a Delete button that asks for confirmation ("Delete mechanic Alex Rivera? This can't be undone.") with Confirm and Cancel. Only Confirm deletes; Cancel changes nothing. If the delete is refused, the server's error message is shown.
 
 ## 5. Application Screens
 
@@ -149,7 +162,7 @@ These are planned endpoints. All customer data access must be scoped on the serv
 | POST | `/api/customers` | Create a customer and customer account | Mechanic |
 | GET | `/api/customers/:customerId` | View a customer and the vehicles they own | Mechanic |
 | PATCH | `/api/customers/:customerId` | Edit a customer; a new `temporaryPassword` resets the password | Mechanic |
-| DELETE | `/api/customers/:customerId` | Delete a customer who owns no vehicles (409 otherwise) | Mechanic |
+| DELETE | `/api/customers/:customerId` | Delete a customer who owns no vehicles and has no repairs (409 otherwise) | Mechanic |
 | GET | `/api/vehicles` | List vehicles | Mechanic |
 | POST | `/api/vehicles` | Create a vehicle and link it to a customer | Mechanic |
 | PATCH | `/api/vehicles/:vehicleId` | Edit a vehicle or its customer link | Mechanic |
@@ -158,9 +171,13 @@ These are planned endpoints. All customer data access must be scoped on the serv
 | GET | `/api/repairs` | List repairs, optionally filtered by status | Mechanic |
 | POST | `/api/repairs` | Create a repair | Mechanic |
 | PATCH | `/api/repairs/:repairId` | Update a repair | Mechanic |
+| DELETE | `/api/repairs/:repairId` | Delete a Pending or In Progress repair (409 if Completed) | Mechanic |
 | GET | `/api/me/repairs` | View the authenticated customer's repairs; server filters by own customer ID | Customer (own data only) |
 | GET | `/api/me/repairs/:repairId` | View one of the authenticated customer's repairs; server verifies ownership | Customer (own data only) |
 | GET | `/api/mechanics` | List mechanics with each one's count of active (Pending or In Progress) repairs | Mechanic |
+| POST | `/api/mechanics` | Create a mechanic account with a temporary password | Mechanic |
+| PATCH | `/api/mechanics/:mechanicId` | Edit a mechanic's name, position, or email | Mechanic |
+| DELETE | `/api/mechanics/:mechanicId` | Delete a mechanic assigned to no repair (409 otherwise; 400 for own account) | Mechanic |
 | GET | `/api/mechanics/:mechanicId/repairs` | View repairs assigned to a mechanic | Mechanic |
 
 All non-login endpoints require authentication and enforce the listed role. Customer-facing routes must derive ownership from the authenticated identity and return no other customer's documents.
@@ -193,8 +210,10 @@ Use TDD with a red-green-refactor cycle: write a failing test, implement the sma
 
 ## 12. Open Questions
 
-- Do mechanics need an admin/manager role to create other mechanics?
+None.
 
 ### Resolved
+
+- **Do mechanics need an admin/manager role to create other mechanics?** No admin role. Any logged-in mechanic can manage mechanic accounts.
 
 - **How does a new customer account get its password?** The mechanic sets a temporary password when creating the customer account. It is stored only as a bcrypt hash, and customers are not forced to change it.

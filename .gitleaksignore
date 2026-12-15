@@ -1,0 +1,6 @@
+# Findings reviewed and accepted as false positives. One fingerprint per line:
+# <commit>:<file>:<rule>:<line>. Everything else stays scanned.
+#
+# Test fixture: the fake password 'temporary-pass-123' for a made-up test customer
+# (backend/tests/helpers/fixtures.js), not a real credential.
+6353ddefab73e7c8ecc5a3a0aa8cf8bb952d94f7:backend/tests/helpers/fixtures.js:generic-api-key:30
