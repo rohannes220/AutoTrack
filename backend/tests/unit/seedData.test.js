@@ -40,6 +40,11 @@ describe('buildSeedData', () => {
     expect(new Set(phones).size).toBe(phones.length);
   });
 
+  it('spreads customer area codes across the US, one per customer', () => {
+    const areaCodes = data.customers.map((c) => c.phone.slice(0, 3));
+    expect(new Set(areaCodes).size).toBe(data.customers.length);
+  });
+
   it('links every vehicle to a customer, with some customers owning several', () => {
     const customerIds = new Set(data.customers.map((c) => key(c._id)));
     const owners = data.vehicles.map((v) => key(v.owner));
