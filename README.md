@@ -4,6 +4,15 @@ AutoTrack is a web app for one auto repair shop: mechanics manage customers, veh
 
 **Team:** Rohan Kumar and Patrick Tarumbwa
 
+**Live app:** https://autotrack-zeta-six.vercel.app/
+
+| Demo login | Email | Password |
+| --- | --- | --- |
+| Mechanic | `alex.rivera@autotrack.dev` | `mechanic-demo-1` |
+| Customer | `jordan.lee@autotrack.dev` | `customer-demo-1` |
+
+These are fictional demo accounts for graders and reviewers; every other seeded account uses `autotrack-demo-1`.
+
 - [Product Requirements Document](docs/PRD.md)
 - [Claude Code instructions](CLAUDE.md)
 
