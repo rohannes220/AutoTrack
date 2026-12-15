@@ -37,5 +37,5 @@ Follow the TDD rules in CLAUDE.md:
 ## Constraints
 
 - Do not add dependencies.
-- Do not print or commit real personal data; seeded people, emails (`@autotrack.dev`) and phones (`555-01xx`) are fictional.
+- Do not print or commit real personal data; seeded people, emails (`@autotrack.dev`) and phones (`<area code>-555-01xx`) are fictional.
 - Do not push.
