@@ -683,3 +683,11 @@ tbody tr:hover td {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.customer-details {
+  margin: 1rem 0;
+}
+
+.customer-details h4 {
+  margin: 1rem 0 0.5rem;
+}

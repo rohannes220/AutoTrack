@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/apiClient.js';
+import CustomerDetails from './CustomerDetails.jsx';
 import CustomerEditForm from './CustomerEditForm.jsx';
 import CustomerForm from './CustomerForm.jsx';
 
-// Customers tab: search, every customer's contact details with Edit and Delete, plus an
-// Add customer form (PRD US-03).
+// Customers tab: search, every customer's contact details with View, Edit and Delete, plus an
+// Add customer form (PRD US-03). View shows the customer's vehicles (issue #24).
 export default function CustomersTab() {
   const [customers, setCustomers] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [search, setSearch] = useState('');
   const [searchedFor, setSearchedFor] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -46,6 +48,7 @@ export default function CustomersTab() {
   function handleSaved(updated) {
     setCustomers((list) => list.map((item) => (item.id === updated.id ? updated : item)));
     setEditing(null);
+    if (viewing?.id === updated.id) setViewing(updated);
   }
 
   async function handleDelete(customer) {
@@ -56,6 +59,7 @@ export default function CustomersTab() {
       await api.deleteCustomer(customer.id);
       setCustomers((list) => list.filter((item) => item.id !== customer.id));
       if (editing?.id === customer.id) setEditing(null);
+      if (viewing?.id === customer.id) setViewing(null);
     } catch (err) {
       setActionError(err.message);
     } finally {
@@ -101,6 +105,9 @@ export default function CustomersTab() {
           onCancel={() => setEditing(null)}
         />
       )}
+      {viewing && (
+        <CustomerDetails key={viewing.id} customer={viewing} onClose={() => setViewing(null)} />
+      )}
       {actionError && <p role="alert">{actionError}</p>}
 
       {customers.length === 0 ? (
@@ -124,6 +131,14 @@ export default function CustomersTab() {
                   <td>{customer.email}</td>
                   <td>{customer.phone}</td>
                   <td className="row-actions">
+                    <button
+                      type="button"
+                      aria-label={`View ${customer.name}`}
+                      aria-pressed={viewing?.id === customer.id}
+                      onClick={() => setViewing(customer)}
+                    >
+                      View
+                    </button>
                     <button
                       type="button"
                       aria-label={`Edit ${customer.name}`}
