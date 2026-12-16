@@ -15,8 +15,10 @@ if (input.stop_hook_active) process.exit(0);
 
 const projectDir = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
 
+// On Windows npm is npm.cmd, which needs a shell to start. The command is fixed, never user input.
 const result = spawnSync('npm', ['test'], {
   cwd: projectDir,
+  shell: process.platform === 'win32',
   encoding: 'utf8',
   env: { ...process.env, CI: 'true', FORCE_COLOR: '0' },
   maxBuffer: 50 * 1024 * 1024,

@@ -20,12 +20,18 @@ if (!existsSync(absPath) || relPath.startsWith('..') || path.isAbsolute(relPath)
   process.exit(0);
 }
 
-const bin = (name) => path.join(projectDir, 'node_modules', '.bin', name);
-const run = (cmd, args) => spawnSync(cmd, args, { cwd: projectDir, encoding: 'utf8' });
+// Each tool's own JS entry point, run with the current Node. node_modules/.bin holds shell
+// scripts on Windows (.cmd), which spawnSync can't start without a shell.
+const tool = {
+  prettier: path.join(projectDir, 'node_modules', 'prettier', 'bin', 'prettier.cjs'),
+  eslint: path.join(projectDir, 'node_modules', 'eslint', 'bin', 'eslint.js'),
+};
+const run = (script, args) =>
+  spawnSync(process.execPath, [script, ...args], { cwd: projectDir, encoding: 'utf8' });
 
-if (existsSync(bin('prettier'))) {
+if (existsSync(tool.prettier)) {
   // --ignore-unknown skips file types Prettier can't parse; .prettierignore is respected.
-  const prettier = run(bin('prettier'), [
+  const prettier = run(tool.prettier, [
     '--write',
     '--ignore-unknown',
     '--log-level',
@@ -37,8 +43,8 @@ if (existsSync(bin('prettier'))) {
   }
 }
 
-if (/\.jsx?$/.test(absPath) && existsSync(bin('eslint'))) {
-  const eslint = run(bin('eslint'), ['--fix', '--no-warn-ignored', absPath]);
+if (/\.jsx?$/.test(absPath) && existsSync(tool.eslint)) {
+  const eslint = run(tool.eslint, ['--fix', '--no-warn-ignored', absPath]);
   if (eslint.status !== 0) {
     process.stderr.write(`ESLint errors remain in ${relPath}:\n${eslint.stdout}${eslint.stderr}`);
     process.exit(2);
